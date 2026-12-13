@@ -3,8 +3,8 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-11-28 | **Session #:** 33
-**Updated by:** Antigravity (Gemini 4 Argon) — fix/deploy-hardening branch (from feat/site-complete 7f090a4)
+**Last updated:** 2026-12-13 | **Session #:** 34
+**Updated by:** Codex (GPT-6) on feat/landing-polish from main fb484ff
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
 
@@ -85,13 +85,15 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 | Backend production hardening | ~85% | Uniform RequestValidationError handling without NaN/inf crash; email normalization; DB secrets masked; single worker Dockerfile; production startup guard (default JWT secret / empty or `*` CORS); CORS trailing-slash normalization; BFF shared-secret per-visitor rate-limit key (`X-FitVision-Proxy-Secret` + `X-FitVision-Client-IP`); handler-level request_id log filter. |
 | Database | ~80% | Dual SQLite & Neon PostgreSQL supported; psycopg[binary]==3.3.7, Alembic migrations (0001 initial, 0002 TIMESTAMPTZ), connection pooling with pre-ping/recycle. |
 | Auth | ~85% | Core works; email normalization, duplicate-signup race -> 409, 72-byte password limit, 5/min rate limit on signup/login done; token strategy, login timing leak, proxy-aware rate-limit key pending. |
-| Frontend | ~94% | Complete Next.js 14 site on `feat/site-complete`: Storytelling Landing `/` (bespoke editorial photography + biomechanical plates, scroll-reveal choreography, scroll-lit manifesto, daily habit loop, zero TODO placeholders), public `/routines` recommendation hub, HttpOnly-cookie BFF auth, live `/workout` runner, `/dashboard`, `/history`, `/profile`, `/motion-lab`, branded `not-found.tsx`, non-blocking `PageTransition`; 189 Vitest tests passing. |
+| Frontend | ~95% | Landing page ready for review. Six exercise links, routines, accounts, workout, history and Motion Lab retained. 192 Vitest tests passing. |
 | Deployment / CI | ~55% | Dockerfile + Render start compatibility (`cd Backend && alembic upgrade head && uvicorn ... --workers 1`, `models/` resolved, `alembic.ini` reads `DATABASE_URL`); Vercel BFF `BACKEND_URL`/`APP_ORIGIN`/IP hardening (`x-vercel-forwarded-for`); `frontend/.env.example` & `Backend/.env.example` updated; zero hardcoded client `localhost:8000` calls. |
 | **Overall** | **~82%** | Rough guess. |
 
 ---
 
 ## 4. Done
+
+- [x] Session 34: section 4 landing page with sample set dial, privacy panel, waves, scroll text, six typographic exercise cards and revised navigation. Removed homepage mannequin and pipeline.
 
 - [x] Data prep + training scripts for 6 exercises; models saved in `models/` (63-150 KB each)
 - [x] Unified config-driven live prediction (`src/live_predict.py`)
@@ -206,9 +208,13 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 
 ## 5. In progress
 
+- [ ] Awaiting user review of design/landing-polish-review/ on feat/landing-polish.
+
 - [ ] Awaiting user review of `fix/deploy-hardening` before deploying to Vercel + Render + Neon (configure production env vars including matching `BFF_PROXY_SECRET` on Vercel & Render).
 
 ## 6. Next (recommended order)
+
+Review desktop and mobile captures. Stop until feedback. No push or merge.
 
 ### Done
 1. [x] ~~Fix sklearn version mismatch and real-model tests~~ — DONE (sessions 2 & 3)
@@ -232,6 +238,8 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 ---
 
 ## 7. Known issues
+
+- Session 34: Backend pytest baseline 123 passed, 1 skipped. Rerun 122 passed, 1 skipped, 1 failed. test_get_stats_streak_alive_from_yesterday reproduced around 00:00 UTC. Fixture subtracts ten minutes from end time, shifting starts to prior days. Service groups by start date. Backend untouched.
 
 | # | Severity | Issue |
 |---|---|---|
@@ -288,6 +296,8 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 ## 8. Decisions
 
 ### Made
+
+- Session 34: no cleared photos. Use finished typography throughout. No GSAP or new dependencies.
 - Auth = own email+password JWT (not third-party).
 - Video never leaves the browser.
 - One config file drives all exercises; adding an exercise = add a config entry + model.
@@ -375,19 +385,10 @@ Models are expected at `../models/` relative to the working directory (`MODELS_D
 | 31 | 2026-11-22 | Antigravity (Gemini 4 Argon) | Upgraded `PageTransition.tsx` & `globals.css` into a choreographed 3-layer FitLab-style burgundy/crimson/surface rounded curtain (~860ms) with subtle centered `FITVISION` flash that defers non-`/workout` internal link navigation until peak curtain coverage (~290ms) so the route swaps underneath while keeping `/workout` and `prefers-reduced-motion` completely bypassed. Added unit test in `tests/storytelling_ux.test.tsx` (17 files, 190 tests pass; `tsc` & `next build` exit 0) and verified mid-sweep screenshot live in Chrome. | frontend/src/components/layout/PageTransition.tsx, frontend/src/app/globals.css, frontend/tests/storytelling_ux.test.tsx, PROJECT_STATE.md |
 | 32 | 2026-11-27 | Antigravity (Gemini 4 Argon) | Implemented UI Requirements Sections 2 & 3 on `feat/site-complete`: 3-layer (dark/white/burgundy) ~450ms sweep transition with dot-matrix destination headline across all routes including `/workout`, `150ms` opacity fade under `prefers-reduced-motion`, computed cover verification before swap, `popstate`/double-click/logout-failure safety, `MenuOverlay` cover-sync close, unified `.fv-btn-interactive` state system + `Button` touch tap sweep overlapping sweep-in (`<= 95ms` lead, `<= 1.1s` total). 17 files / 193 Vitest tests pass, `tsc` & `next build` exit 0; verified at 1440px & 390px in headless Chrome (staged awaiting review of `ProgressAccordion.tsx` diff before commit). | frontend/src/app/{globals.css,layout.tsx,workout/page.tsx}, frontend/src/components/{WorkoutScreen,ui/Button,ui/ProgressAccordion,layout/PageTransition,layout/MenuOverlay,auth/AuthForm,auth/OnboardingWizard,landing/LandingNavbar,account/ProfileView,account/HistoryView,routines/RoutinesView,workout/ExercisePicker,workout/WorkoutSummary,motion-lab/MotionLabControls,motion-lab/StaticFallback}.tsx, frontend/tests/{ui_button,phase5_pages,storytelling_ux,site_shell}.test.*, PROJECT_STATE.md |
 | 33 | 2026-11-28 | Antigravity (Gemini 4 Argon) | Hardened `feat/site-complete` for Vercel + Render + Neon on `fix/deploy-hardening`: removed client `localhost:8000` fetches in `useWorkoutEngine.ts` and `m0/page.tsx`, enforced public `https://` `BACKEND_URL` and strict scheme+host `APP_ORIGIN` check in `backend_api.ts`, added Vercel `x-vercel-forwarded-for` + `BFF_PROXY_SECRET` shared-secret visitor rate-limit key across BFF and FastAPI, normalized CORS origins + hardened production startup guard, added `api_bff_routes.test.ts` and `test_rate_limit_bff.py`. Verified `npm test` (17 files, 195 passed), `tsc`, `next build`, and Backend `pytest` (123 passed, 1 skipped). | PROJECT_STATE.md, frontend/.env.example, frontend/src/hooks/useWorkoutEngine.ts, frontend/src/app/m0/page.tsx, frontend/src/lib/server/backend_api.ts, frontend/src/app/api/auth/{login,signup}/route.ts, frontend/tests/api_bff_routes.test.ts, Backend/.env.example, Backend/app/{config.py,rate_limit.py,main.py}, Backend/tests/test_rate_limit_bff.py |
+| 34 | 2026-12-13 | Codex (GPT-6) | Landing polish. 192 Vitest passed, tsc and production build passed. Verified 1440/390 navigation, back/forward, reduced motion and overflow. See known issues for backend rerun. | PROJECT_STATE.md, frontend/src/app/page.tsx, components/landing/{HeroSection,LandingNavbar,PrivacySection,WorkflowSection,TaglineReveal,ExercisesSection,ReturnLoopSection,CtaSection,LandingFooter,WaveDivider}.tsx and landing.module.css, layout/MenuOverlay.tsx, ui/BigScrollText.tsx, tests/{landing_page,storytelling_ux,site_shell}.test.*, design/landing-polish-review/ |
 
 ---
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-```
-You are continuing work on FitVision (repo: SAGETOAD-source/fitvision, worktree C:\fv-site on branch fix/deploy-hardening branched from feat/site-complete 7f090a4).
-1. Read AGENTS.md and PROJECT_STATE.md in the repo root before anything else.
-2. Follow AGENTS.md strictly: send a Change Plan (files to modify/create, nothing else touched) and wait for approval before editing.
-3. Current state:
-   - Deployment hardening commit on `fix/deploy-hardening` is committed locally (NOT pushed/merged/deployed): client `localhost:8000` fetches removed from `useWorkoutEngine.ts` & `m0/page.tsx`, BFF enforces `https://` `BACKEND_URL` + scheme/host `APP_ORIGIN` in Vercel production, auth login/signup forwards Vercel `x-vercel-forwarded-for` via `X-FitVision-Client-IP` + `X-FitVision-Proxy-Secret` (`BFF_PROXY_SECRET`), Backend verifies secret in constant time for per-visitor rate limiting, CORS origins strip trailing slashes, and empty/`*` CORS fails production startup.
-   - `frontend/src/components/ui/ProgressAccordion.tsx` (unstaged formatting hunk) and untracked `FITVISION_DESIGN_SPEC.md` remain intentionally uncommitted.
-   - Verification after last edit: `npm test` (17 files, 195 passed), `npx tsc --noEmit` (0), `npm run build` (0; 0 `localhost:8000` or secret hits in `.next/static`), Backend `pytest` (123 passed, 1 skipped without `TEST_DATABASE_URL`).
-4. Next task: Push/merge only after user approves; configure Vercel (`BACKEND_URL`, `APP_ORIGIN`, `BFF_PROXY_SECRET`) and Render (`ENVIRONMENT=production`, `TRUSTED_PROXY_COUNT=1`, `JWT_SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`, matching `BFF_PROXY_SECRET`).
-5. At the end, update PROJECT_STATE.md fully.
-```
+Work only in C:/fv-site on feat/landing-polish. Read AGENTS.md and PROJECT_STATE.md. Landing page section 4 is ready for review. Inspect design/landing-polish-review/. Wait for user feedback. No push or merge. Preserve the user's unstaged ProgressAccordion.tsx and untracked FITVISION_DESIGN_SPEC.md. Use only explicitly cleared photos. Backend midnight streak issue is outside this task.

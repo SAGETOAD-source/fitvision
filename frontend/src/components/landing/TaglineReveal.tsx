@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { SectionLabel } from "@/components/ui/SectionLabel";
 
 interface ManifestoToken {
   word: string;
@@ -9,37 +8,16 @@ interface ManifestoToken {
 }
 
 const MANIFESTO_LINES: ReadonlyArray<ReadonlyArray<ManifestoToken>> = [
-  [
-    { word: "Every" },
-    { word: "rep" },
-    { word: "measured" },
-    { word: "in" },
-    { word: "your", accent: true },
-    { word: "browser.", accent: true },
-  ],
-  [
-    { word: "Every" },
-    { word: "angle" },
-    { word: "verified" },
-    { word: "in" },
-    { word: "real" },
-    { word: "time." },
-  ],
-  [
-    { word: "Zero", accent: true },
-    { word: "video", accent: true },
-    { word: "ever" },
-    { word: "leaves" },
-    { word: "the" },
-    { word: "room." },
-  ],
+  [{ word: "Choose" }, { word: "your" }, { word: "move." }],
+  [{ word: "Find" }, { word: "your" }, { word: "pace." }],
+  [{ word: "Go" }, { word: "just" }, { word: "one" }, { word: "rep", accent: true }, { word: "further." }],
 ];
 
 const TOTAL_WORDS = MANIFESTO_LINES.reduce((sum, line) => sum + line.length, 0);
 
 /**
  * Scroll-lit word-by-word editorial manifesto chapter.
- * - Words start dimmed (opacity-25) and illuminate sequentially in reading order as the
+ * - Words start dimmed (opacity-60) and illuminate sequentially in reading order as the
  *   user scrolls through the section using a single rAF-throttled scroll listener.
  * - Under prefers-reduced-motion: reduce, all words render at full contrast immediately.
  */
@@ -99,13 +77,9 @@ export default function TaglineReveal() {
       ref={sectionRef}
       id="manifesto"
       data-testid="tagline-reveal-section"
-      className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-16 sm:py-28 scroll-mt-28 md:scroll-mt-32"
+      className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 scroll-mt-28 md:scroll-mt-32"
     >
       <div className="max-w-4xl mx-auto text-center space-y-6">
-        <div className="flex justify-center">
-          <SectionLabel>Chapter 02 · The Standard</SectionLabel>
-        </div>
-
         <p className="font-display text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight leading-[1.18] fv-text-balance">
           {MANIFESTO_LINES.map((line, lineIdx) => (
             <span key={lineIdx} className="block mt-1.5 first:mt-0">
@@ -119,7 +93,7 @@ export default function TaglineReveal() {
                     <span
                       data-lit={isLit ? "true" : "false"}
                       className={`inline-block transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 ${colorClass} ${
-                        isLit ? "opacity-100" : "opacity-25"
+                        isLit ? "opacity-100" : "opacity-60"
                       }`}
                     >
                       {token.word}

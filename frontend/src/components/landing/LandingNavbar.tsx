@@ -88,7 +88,7 @@ export default function LandingNavbar() {
         {/* Tier 1 (Desktop Utility Bar) */}
         <div className="hidden md:block border-b border-border-subtle bg-bg-base/90">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.14em] text-text-muted">
-            <span className="text-white/60">On-Device Pose Tracking</span>
+            <span className="text-white/60">Rep counting & form tips</span>
             <div className="flex items-center gap-6">
               <Link
                 href="/routines"
@@ -100,16 +100,16 @@ export default function LandingNavbar() {
                 Routines
               </Link>
               <a
-                href="/#motion-lab"
+                href="/motion-lab"
                 className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Motion Lab
               </a>
               <a
-                href="/#architecture"
+                href="/#progress"
                 className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                Architecture
+                Progress
               </a>
               <a
                 href="/#privacy"
@@ -249,7 +249,7 @@ export default function LandingNavbar() {
               href="/#workflow"
               className="hover:text-white transition-colors duration-150 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              Workflow
+              How it works
             </a>
             <a
               href="/#exercises"

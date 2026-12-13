@@ -38,8 +38,9 @@ export function BigScrollText({
       const vh = window.innerHeight || 900;
       // Normalized progress [-1 .. 1] as section passes through viewport
       const progress = Math.max(-1, Math.min(1, (rect.top + rect.height / 2 - vh / 2) / vh));
-      // Subtle smooth horizontal glide (±96px max)
-      setOffsetPx(Math.round(progress * -96));
+      const travel = Math.max(0, el.firstElementChild!.scrollWidth - el.clientWidth);
+      const fraction = Math.max(0, Math.min(1, 0.5 - progress * 1.65));
+      setOffsetPx(-Math.round(travel * fraction));
     };
 
     const onScroll = () => {
@@ -64,13 +65,13 @@ export function BigScrollText({
       ref={containerRef}
       aria-hidden="true"
       data-testid="big-scroll-text"
-      className={`w-full overflow-hidden select-none pointer-events-none py-8 sm:py-14 bg-bg-base ${className}`.trim()}
+      className={`w-full overflow-hidden select-none pointer-events-none py-8 sm:py-14 bg-brand ${className}`.trim()}
     >
       <div
-        className="flex justify-center will-change-transform motion-reduce:transform-none"
+        className="w-max min-w-full text-center px-5 will-change-transform motion-reduce:w-full motion-reduce:transform-none"
         style={{ transform: `translate3d(${offsetPx}px, 0, 0)` }}
       >
-        <span className="font-display font-black uppercase whitespace-nowrap tracking-tighter text-5xl sm:text-8xl lg:text-[136px] leading-none fv-outline-display">
+        <span className="font-display font-black uppercase whitespace-nowrap tracking-tighter text-[14vw] sm:text-[10vw] leading-none text-white motion-reduce:whitespace-normal motion-reduce:text-[7vw]">
           {text}
         </span>
       </div>

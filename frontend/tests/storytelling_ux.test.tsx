@@ -73,8 +73,8 @@ describe("Storytelling UX & Visual Polish", () => {
 
     render(<TaglineReveal />);
     const section = screen.getByTestId("tagline-reveal-section");
-    expect(section).toHaveTextContent(/Every rep measured in your browser/i);
-    expect(section).toHaveTextContent(/Zero video ever leaves the room/i);
+    expect(section).toHaveTextContent(/Choose your move/i);
+    expect(section).toHaveTextContent(/Go just one rep further/i);
 
     const words = section.querySelectorAll("[data-lit]");
     expect(words.length).toBeGreaterThan(10);
@@ -88,7 +88,7 @@ describe("Storytelling UX & Visual Polish", () => {
     expect(html).toContain("/routines");
     expect(html).toContain("/workout?routine=1&amp;goal=muscular");
     expect(html).toContain("/dashboard");
-    expect(html).toContain("One Rhythm. Every Day.");
+    expect(html).toContain("Keep it going");
   });
 
   it("Landing sections contain zero visible TODO placeholder strings", () => {
@@ -102,9 +102,10 @@ describe("Storytelling UX & Visual Polish", () => {
       expect(html).not.toContain("WOMEN-ONLY ASSET SLOT");
     }
 
-    expect(workflowHtml).toContain("workflow-setup.png");
-    expect(exercisesHtml).toContain("exercise-squat.png");
-    expect(ctaHtml).toContain("cta-athlete.png");
+    expect(workflowHtml + exercisesHtml + ctaHtml).not.toContain("<img");
+    expect(workflowHtml).toContain("Set Up Your Camera");
+    expect(exercisesHtml).toContain("Pick your move");
+    expect(ctaHtml).toContain("/routines");
   });
 
   it("NotFound renders branded 404 recovery links back to /routines and /", () => {

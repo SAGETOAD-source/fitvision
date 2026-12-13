@@ -6,89 +6,36 @@ import PrivacySection from "@/components/landing/PrivacySection";
 import TaglineReveal from "@/components/landing/TaglineReveal";
 import WorkflowSection from "@/components/landing/WorkflowSection";
 import ExercisesSection from "@/components/landing/ExercisesSection";
-import MotionLabSection from "@/components/landing/MotionLabSection";
-import TechPipelineSection from "@/components/landing/TechPipelineSection";
 import ReturnLoopSection from "@/components/landing/ReturnLoopSection";
 import CtaSection from "@/components/landing/CtaSection";
 import LandingFooter from "@/components/landing/LandingFooter";
-import { Marquee } from "@/components/ui/Marquee";
 import { BigScrollText } from "@/components/ui/BigScrollText";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+
+import WaveDivider from "@/components/landing/WaveDivider";
 
 export const metadata: Metadata = {
-  title: "FitVision — Intelligent Real-Time Athletic Vision",
-  description:
-    "Train with intelligence. Real-time computer vision fitness coaching directly in your browser with private, on-device pose tracking.",
+  title: "FitVision | Rep counting and form feedback",
+  description: "Choose a workout and get live rep counting and form tips with your camera.",
 };
-
-const MARQUEE_FACTS = [
-  "On-Device Pose Tracking",
-  "33 Skeletal Keypoints",
-  "6 Supported Exercises",
-  "Zero Video Uploads",
-  "Debounced Rep Counter",
-];
 
 export default function HomePage() {
   return (
-    <div
-      id="top"
-      className="min-h-screen bg-bg-base text-white antialiased flex flex-col selection:bg-brand selection:text-white"
-    >
-      {/* Sticky Two-Tier Header + Full-Screen Menu Overlay */}
+    <div id="top" className="bg-black text-white antialiased">
       <LandingNavbar />
-
-      {/* Main Storytelling Viewport Container */}
-      <main id="main-content" className="flex-1 flex flex-col">
-        {/* Act 1: Cinematic Athletic Hero */}
+      <main id="main-content">
         <HeroSection />
-
-        {/* Continuous Product Facts Marquee */}
-        <Marquee items={MARQUEE_FACTS} ariaLabel="FitVision product facts" />
-
-        {/* Chapter 01: Privacy-First Assurance */}
-        <ScrollReveal>
-          <PrivacySection />
-        </ScrollReveal>
-
-        {/* Chapter 02: Scroll-Lit Manifesto Reveal */}
+        <PrivacySection />
+        <WaveDivider flip />
         <TaglineReveal />
-
-        {/* Chapter 03: 3-Step Workout Workflow (Progress Accordion) */}
-        <ScrollReveal>
-          <WorkflowSection />
-        </ScrollReveal>
-
-        {/* Decorative Scroll-Linked Display Text */}
-        <BigScrollText text="TRAIN SMARTER" />
-
-        {/* Chapter 04: Supported Movement Library (6 Exercises Bento Grid) */}
-        <ScrollReveal>
-          <ExercisesSection />
-        </ScrollReveal>
-
-        {/* Chapter 05: Interactive Procedural Motion Lab (Lazy-loaded 3D Mannequin) */}
-        <ScrollReveal>
-          <MotionLabSection />
-        </ScrollReveal>
-
-        {/* Chapter 06: Technology & Engine Pipeline */}
-        <ScrollReveal>
-          <TechPipelineSection />
-        </ScrollReveal>
-
-        {/* Chapter 07: The Daily Habit & Return Loop */}
-        <ScrollReveal>
-          <ReturnLoopSection />
-        </ScrollReveal>
-
-        {/* Final Act: Full-Width Bottom Conversion Band */}
-        <ScrollReveal>
-          <CtaSection />
-        </ScrollReveal>
+        <WorkflowSection />
+        <WaveDivider />
+        <BigScrollText text="Train smarter. Count every rep." />
+        <WaveDivider flip />
+        <ExercisesSection />
+        <ReturnLoopSection />
+        <WaveDivider />
+        <CtaSection />
       </main>
-
-      {/* Product Footer */}
       <LandingFooter />
     </div>
   );

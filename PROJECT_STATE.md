@@ -3,7 +3,7 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-12-13 | **Session #:** 34
+**Last updated:** 2026-12-13 | **Session #:** 35
 **Updated by:** Codex (GPT-6) on feat/landing-polish from main fb484ff
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
@@ -85,13 +85,15 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 | Backend production hardening | ~85% | Uniform RequestValidationError handling without NaN/inf crash; email normalization; DB secrets masked; single worker Dockerfile; production startup guard (default JWT secret / empty or `*` CORS); CORS trailing-slash normalization; BFF shared-secret per-visitor rate-limit key (`X-FitVision-Proxy-Secret` + `X-FitVision-Client-IP`); handler-level request_id log filter. |
 | Database | ~80% | Dual SQLite & Neon PostgreSQL supported; psycopg[binary]==3.3.7, Alembic migrations (0001 initial, 0002 TIMESTAMPTZ), connection pooling with pre-ping/recycle. |
 | Auth | ~85% | Core works; email normalization, duplicate-signup race -> 409, 72-byte password limit, 5/min rate limit on signup/login done; token strategy, login timing leak, proxy-aware rate-limit key pending. |
-| Frontend | ~95% | Landing page ready for review. Six exercise links, routines, accounts, workout, history and Motion Lab retained. 192 Vitest tests passing. |
+| Frontend | ~95% | Recovered landing page and interactive squat demo ready for review. Six exercise links, routines, accounts, workout, history and Motion Lab retained. 192 Vitest tests passing. |
 | Deployment / CI | ~55% | Dockerfile + Render start compatibility (`cd Backend && alembic upgrade head && uvicorn ... --workers 1`, `models/` resolved, `alembic.ini` reads `DATABASE_URL`); Vercel BFF `BACKEND_URL`/`APP_ORIGIN`/IP hardening (`x-vercel-forwarded-for`); `frontend/.env.example` & `Backend/.env.example` updated; zero hardcoded client `localhost:8000` calls. |
 | **Overall** | **~82%** | Rough guess. |
 
 ---
 
 ## 4. Done
+
+- [x] Session 35: restored split hero, marquee, privacy panel, accordion, asymmetric cards, interactive squat and progress cards. No pipeline or uncleared photos.
 
 - [x] Session 34: section 4 landing page with sample set dial, privacy panel, waves, scroll text, six typographic exercise cards and revised navigation. Removed homepage mannequin and pipeline.
 
@@ -214,7 +216,7 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 
 ## 6. Next (recommended order)
 
-Review desktop and mobile captures. Stop until feedback. No push or merge.
+Review restored-* captures. A realistic athlete requires separate model selection and rights confirmation. Stop until feedback. No push or merge.
 
 ### Done
 1. [x] ~~Fix sklearn version mismatch and real-model tests~~ — DONE (sessions 2 & 3)
@@ -296,6 +298,8 @@ Review desktop and mobile captures. Stop until feedback. No push or merge.
 ## 8. Decisions
 
 ### Made
+
+- Session 35: retained the existing 3D mannequin and used a squat set preview instead of an uncleared photo.
 
 - Session 34: no cleared photos. Use finished typography throughout. No GSAP or new dependencies.
 - Auth = own email+password JWT (not third-party).
@@ -386,9 +390,10 @@ Models are expected at `../models/` relative to the working directory (`MODELS_D
 | 32 | 2026-11-27 | Antigravity (Gemini 4 Argon) | Implemented UI Requirements Sections 2 & 3 on `feat/site-complete`: 3-layer (dark/white/burgundy) ~450ms sweep transition with dot-matrix destination headline across all routes including `/workout`, `150ms` opacity fade under `prefers-reduced-motion`, computed cover verification before swap, `popstate`/double-click/logout-failure safety, `MenuOverlay` cover-sync close, unified `.fv-btn-interactive` state system + `Button` touch tap sweep overlapping sweep-in (`<= 95ms` lead, `<= 1.1s` total). 17 files / 193 Vitest tests pass, `tsc` & `next build` exit 0; verified at 1440px & 390px in headless Chrome (staged awaiting review of `ProgressAccordion.tsx` diff before commit). | frontend/src/app/{globals.css,layout.tsx,workout/page.tsx}, frontend/src/components/{WorkoutScreen,ui/Button,ui/ProgressAccordion,layout/PageTransition,layout/MenuOverlay,auth/AuthForm,auth/OnboardingWizard,landing/LandingNavbar,account/ProfileView,account/HistoryView,routines/RoutinesView,workout/ExercisePicker,workout/WorkoutSummary,motion-lab/MotionLabControls,motion-lab/StaticFallback}.tsx, frontend/tests/{ui_button,phase5_pages,storytelling_ux,site_shell}.test.*, PROJECT_STATE.md |
 | 33 | 2026-11-28 | Antigravity (Gemini 4 Argon) | Hardened `feat/site-complete` for Vercel + Render + Neon on `fix/deploy-hardening`: removed client `localhost:8000` fetches in `useWorkoutEngine.ts` and `m0/page.tsx`, enforced public `https://` `BACKEND_URL` and strict scheme+host `APP_ORIGIN` check in `backend_api.ts`, added Vercel `x-vercel-forwarded-for` + `BFF_PROXY_SECRET` shared-secret visitor rate-limit key across BFF and FastAPI, normalized CORS origins + hardened production startup guard, added `api_bff_routes.test.ts` and `test_rate_limit_bff.py`. Verified `npm test` (17 files, 195 passed), `tsc`, `next build`, and Backend `pytest` (123 passed, 1 skipped). | PROJECT_STATE.md, frontend/.env.example, frontend/src/hooks/useWorkoutEngine.ts, frontend/src/app/m0/page.tsx, frontend/src/lib/server/backend_api.ts, frontend/src/app/api/auth/{login,signup}/route.ts, frontend/tests/api_bff_routes.test.ts, Backend/.env.example, Backend/app/{config.py,rate_limit.py,main.py}, Backend/tests/test_rate_limit_bff.py |
 | 34 | 2026-12-13 | Codex (GPT-6) | Landing polish. 192 Vitest passed, tsc and production build passed. Verified 1440/390 navigation, back/forward, reduced motion and overflow. See known issues for backend rerun. | PROJECT_STATE.md, frontend/src/app/page.tsx, components/landing/{HeroSection,LandingNavbar,PrivacySection,WorkflowSection,TaglineReveal,ExercisesSection,ReturnLoopSection,CtaSection,LandingFooter,WaveDivider}.tsx and landing.module.css, layout/MenuOverlay.tsx, ui/BigScrollText.tsx, tests/{landing_page,storytelling_ux,site_shell}.test.*, design/landing-polish-review/ |
+| 35 | 2026-12-13 | Codex (GPT-6) | Restored previous composition and squat demo. 192 Vitest passed, tsc/build passed, backend before and after 123 passed 1 skipped. Verified accordion, pause and camera view at 1440 and 390. | PROJECT_STATE.md, frontend/src/app/page.tsx, landing/{Hero,Workflow,Privacy,MotionLab,Exercises,ReturnLoop}Section.tsx, tests/{landing_page,storytelling_ux}.test.*, design/landing-polish-review/restored-*.png |
 
 ---
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-Work only in C:/fv-site on feat/landing-polish. Read AGENTS.md and PROJECT_STATE.md. Landing page section 4 is ready for review. Inspect design/landing-polish-review/. Wait for user feedback. No push or merge. Preserve the user's unstaged ProgressAccordion.tsx and untracked FITVISION_DESIGN_SPEC.md. Use only explicitly cleared photos. Backend midnight streak issue is outside this task.
+Use C:/fv-site only on feat/landing-polish. Read AGENTS.md and PROJECT_STATE.md. The restored page is ready for review. Preserve ProgressAccordion.tsx and FITVISION_DESIGN_SPEC.md. No push or merge. The realistic athlete is a separate task pending a cleared rigged model. No photography or downloads without approval.

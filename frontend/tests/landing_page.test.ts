@@ -17,18 +17,19 @@ import StaticFallback from '../src/components/motion-lab/StaticFallback';
 describe('Landing Page: HeroSection', () => {
   it('leads with the workout and one training action', () => {
     const html = renderToString(React.createElement(HeroSection));
-    expect(html).toContain('Make');
-    expect(html).toContain('every rep');
-    expect(html).toContain('count.');
-    expect(html.match(/href="/g)).toHaveLength(1);
+    expect(html).toContain('YOUR BODY.');
+    expect(html).toContain('YOUR DATA.');
+    expect(html).toContain('YOUR EVOLUTION.');
+    expect(html).toContain('#motion-lab');
+    expect(html).toContain('#workflow');
     expect(html).toContain('/routines');
     expect(html).toContain('START TRAINING');
   });
 
   it('labels example reps without suggesting an active camera', () => {
     const html = renderToString(React.createElement(HeroSection));
-    expect(html).toContain('Sample set · Squats');
-    expect(html).toContain('of 15 reps');
+    expect(html).toContain('Workout preview');
+    expect(html).toContain('/ 15 reps');
     expect(html).not.toMatch(/LIVE CAMERA|<img|video never leaves/i);
   });
 });
@@ -127,8 +128,8 @@ describe('Landing Page: MotionLabSection & StaticFallback', () => {
     const html = renderToString(React.createElement(MotionLabSection));
 
     // Must render StaticFallback before proximity trigger
-    expect(html).toContain('Procedural Kinematic Mannequin');
-    expect(html).toContain('Interactive 3D Biomechanics Lab (Scroll into view to load WebGL)');
+    expect(html).toContain('See a squat in motion');
+    expect(html).toContain('Scroll down to see the squat demo');
     expect(html).toContain('Activate 3D Simulation');
     expect(html).toContain('/motion-lab');
   });

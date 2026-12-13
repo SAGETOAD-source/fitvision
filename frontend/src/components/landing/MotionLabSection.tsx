@@ -53,10 +53,10 @@ export default function MotionLabSection() {
     >
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-12 gap-6">
         <div className="space-y-3">
-          <SectionLabel>Chapter 05 · Interactive 3D Prototype</SectionLabel>
+          <SectionLabel>Interactive demo</SectionLabel>
           <div>
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl text-white font-black uppercase tracking-tight fv-text-balance">
-              Procedural Kinematic Mannequin
+              See a squat in motion
             </h2>
             <div aria-hidden="true" className="w-14 h-1 bg-brand mt-4" />
           </div>
@@ -64,10 +64,10 @@ export default function MotionLabSection() {
 
         <div className="flex flex-col md:items-end gap-3">
           <p className="text-xs sm:text-sm text-text-muted max-w-md font-sans leading-relaxed md:text-right">
-            Continuous inverse kinematics, vector-derived knee angles, and interactive camera orbits running in WebGL.
+            Rotate the view to see how the hips and knees move through a squat.
           </p>
           <Button variant="ghost" size="sm" href="/motion-lab">
-            Open Standalone Lab
+            Open Motion Lab
           </Button>
         </div>
       </div>
@@ -78,7 +78,7 @@ export default function MotionLabSection() {
           <MotionLabClient />
         ) : (
           <StaticFallback
-            message="Interactive 3D Biomechanics Lab (Scroll into view to load WebGL)"
+            message="Scroll down to see the squat demo"
             onActivate={() => setIsNearViewport(true)}
           />
         )}

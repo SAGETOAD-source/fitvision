@@ -88,7 +88,7 @@ describe("Storytelling UX & Visual Polish", () => {
     expect(html).toContain("/routines");
     expect(html).toContain("/workout?routine=1&amp;goal=muscular");
     expect(html).toContain("/dashboard");
-    expect(html).toContain("Keep it going");
+    expect(html).toContain("One Rhythm. Every Day.");
   });
 
   it("Landing sections contain zero visible TODO placeholder strings", () => {
@@ -104,7 +104,7 @@ describe("Storytelling UX & Visual Polish", () => {
 
     expect(workflowHtml + exercisesHtml + ctaHtml).not.toContain("<img");
     expect(workflowHtml).toContain("Set Up Your Camera");
-    expect(exercisesHtml).toContain("Pick your move");
+    expect(exercisesHtml).toContain("Supported Exercises");
     expect(ctaHtml).toContain("/routines");
   });
 

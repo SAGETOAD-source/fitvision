@@ -18,7 +18,8 @@ const LOOP_CHAPTERS: ReadonlyArray<LoopChapter> = [
     step: "01",
     label: "Plan",
     title: "Pick Your Routine",
-    description: "Pick a goal and see your sets and reps before you start.",
+    description:
+      "Choose Slim, Muscular, or Bulk and narrow your focus to Legs, Upper Body, Core, or Balanced. See exact set and rep targets before turning on your camera.",
     ctaLabel: "Browse Routines",
     href: "/routines",
     detail: "Open preview without login",
@@ -27,16 +28,18 @@ const LOOP_CHAPTERS: ReadonlyArray<LoopChapter> = [
     step: "02",
     label: "Train",
     title: "Run The Full Circuit",
-    description: "Follow your routine one exercise at a time. Skip a move or come back to it when you’re ready.",
+    description:
+      "Launch Routine Mode to move smoothly through every prescribed exercise with Next, Previous, and Skip controls, a 2-meter rep counter, and live posture feedback.",
     ctaLabel: "Launch Routine Mode",
     href: "/workout?routine=1&goal=muscular",
-    detail: "Live form tips",
+    detail: "Live on-device pose tracking",
   },
   {
     step: "03",
     label: "Return",
     title: "Watch Your Streak Build",
-    description: "Sign in to see your past workouts, weekly reps and training streak.",
+    description:
+      "Sign in to save completed sets automatically when you switch exercises or finish, then track your UTC training streak, 7-day volume, and full workout history.",
     ctaLabel: "Open Dashboard",
     href: "/dashboard",
     detail: "Daily streak & 7-day volume",
@@ -46,7 +49,7 @@ const LOOP_CHAPTERS: ReadonlyArray<LoopChapter> = [
 export default function ReturnLoopSection() {
   return (
     <section
-      id="progress"
+      id="habit-loop"
       data-testid="return-loop-section"
       className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-16 sm:py-24 scroll-mt-28 md:scroll-mt-32"
     >
@@ -60,8 +63,8 @@ export default function ReturnLoopSection() {
             <div aria-hidden="true" className="w-14 h-1 bg-brand mt-4" />
           </div>
         </div>
-        <p className="text-base text-text-muted max-w-md font-sans leading-relaxed">
-          Choose a routine, finish your sets and follow your progress over time.
+        <p className="text-xs sm:text-sm text-text-muted max-w-md font-sans leading-relaxed">
+          Every visit follows the same clean loop: open a tailored plan, train privately with real-time rep counting, and come back to beat yesterday&apos;s volume.
         </p>
       </div>
 
@@ -90,7 +93,7 @@ export default function ReturnLoopSection() {
                 {chapter.title}
               </h3>
 
-              <p className="text-base text-text-muted leading-relaxed font-sans">
+              <p className="text-xs sm:text-sm text-text-muted leading-relaxed font-sans">
                 {chapter.description}
               </p>
             </div>

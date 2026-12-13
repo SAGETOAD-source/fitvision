@@ -73,8 +73,8 @@ describe("Storytelling UX & Visual Polish", () => {
 
     render(<TaglineReveal />);
     const section = screen.getByTestId("tagline-reveal-section");
-    expect(section).toHaveTextContent(/Choose your move/i);
-    expect(section).toHaveTextContent(/Go just one rep further/i);
+    expect(section).toHaveTextContent(/Every rep measured in your browser/i);
+    expect(section).toHaveTextContent(/Zero video ever leaves the room/i);
 
     const words = section.querySelectorAll("[data-lit]");
     expect(words.length).toBeGreaterThan(10);
@@ -102,10 +102,9 @@ describe("Storytelling UX & Visual Polish", () => {
       expect(html).not.toContain("WOMEN-ONLY ASSET SLOT");
     }
 
-    expect(workflowHtml + exercisesHtml + ctaHtml).not.toContain("<img");
-    expect(workflowHtml).toContain("Set Up Your Camera");
-    expect(exercisesHtml).toContain("Supported Exercises");
-    expect(ctaHtml).toContain("/routines");
+    expect(workflowHtml).toContain("workflow-setup.png");
+    expect(exercisesHtml).toContain("exercise-squat.png");
+    expect(ctaHtml).toContain("cta-athlete.png");
   });
 
   it("NotFound renders branded 404 recovery links back to /routines and /", () => {

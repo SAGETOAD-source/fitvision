@@ -26,7 +26,7 @@ export default function LandingFooter() {
               </span>
             </Link>
             <p className="text-xs sm:text-sm text-text-muted font-sans leading-relaxed max-w-xs">
-              Your video stays on your device.
+              On-device computer vision fitness coaching. No video frames transmitted. Camera frames never leave your device.
             </p>
           </div>
 
@@ -49,7 +49,7 @@ export default function LandingFooter() {
                   href="/#workflow"
                   className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  How it works
+                  Workflow
                 </a>
               </li>
               <li>
@@ -73,7 +73,7 @@ export default function LandingFooter() {
                   href="/motion-lab"
                   className="hover:text-accent transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  Motion Lab
+                  Motion Lab Prototype
                 </Link>
               </li>
             </ul>
@@ -82,15 +82,15 @@ export default function LandingFooter() {
           {/* Middle Column 2: System links */}
           <div className="md:col-span-2 space-y-3">
             <h2 className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-accent">
-              Explore
+              System
             </h2>
             <ul className="space-y-2.5 text-xs font-mono text-text-muted list-none m-0 p-0">
               <li>
                 <a
-                  href="/#progress"
+                  href="/#architecture"
                   className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  Progress
+                  Architecture
                 </a>
               </li>
               <li>
@@ -98,7 +98,7 @@ export default function LandingFooter() {
                   href="/#privacy"
                   className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  Privacy
+                  Privacy Architecture
                 </a>
               </li>
               <li>
@@ -130,20 +130,20 @@ export default function LandingFooter() {
 
         {/* Bottom Legal Row: legal links, copyright, Back to top */}
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-mono text-text-muted">
-          <p>© 2026 FitVision.</p>
+          <p>© 2026 FitVision. No video frames transmitted.</p>
 
           <div className="flex flex-wrap items-center gap-6">
             <a
               href="/#privacy"
               className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              Privacy
+              Privacy Policy
             </a>
             <a
-              href="/#progress"
+              href="/#architecture"
               className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              Progress
+              On-Device Guarantee
             </a>
             <a
               href="#top"

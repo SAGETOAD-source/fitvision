@@ -7,6 +7,7 @@ import TaglineReveal from "@/components/landing/TaglineReveal";
 import WorkflowSection from "@/components/landing/WorkflowSection";
 import ExercisesSection from "@/components/landing/ExercisesSection";
 import MotionLabSection from "@/components/landing/MotionLabSection";
+import TechPipelineSection from "@/components/landing/TechPipelineSection";
 import ReturnLoopSection from "@/components/landing/ReturnLoopSection";
 import CtaSection from "@/components/landing/CtaSection";
 import LandingFooter from "@/components/landing/LandingFooter";
@@ -15,16 +16,17 @@ import { BigScrollText } from "@/components/ui/BigScrollText";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 export const metadata: Metadata = {
-  title: "FitVision | Rep counting and form feedback",
-  description: "Choose a workout and get live rep counting and form tips with your camera.",
+  title: "FitVision — Intelligent Real-Time Athletic Vision",
+  description:
+    "Train with intelligence. Real-time computer vision fitness coaching directly in your browser with private, on-device pose tracking.",
 };
 
 const MARQUEE_FACTS = [
-  "Live rep counting",
-  "Form feedback",
-  "Six exercises",
-  "Guided routines",
-  "Track your progress",
+  "On-Device Pose Tracking",
+  "33 Skeletal Keypoints",
+  "6 Supported Exercises",
+  "Zero Video Uploads",
+  "Debounced Rep Counter",
 ];
 
 export default function HomePage() {
@@ -44,12 +46,12 @@ export default function HomePage() {
         {/* Continuous Product Facts Marquee */}
         <Marquee items={MARQUEE_FACTS} ariaLabel="FitVision product facts" />
 
-        {/* Privacy */}
+        {/* Chapter 01: Privacy-First Assurance */}
         <ScrollReveal>
           <PrivacySection />
         </ScrollReveal>
 
-        {/* Scroll reveal */}
+        {/* Chapter 02: Scroll-Lit Manifesto Reveal */}
         <TaglineReveal />
 
         {/* Chapter 03: 3-Step Workout Workflow (Progress Accordion) */}
@@ -70,7 +72,12 @@ export default function HomePage() {
           <MotionLabSection />
         </ScrollReveal>
 
-        {/* Chapter 06: The Daily Habit & Return Loop */}
+        {/* Chapter 06: Technology & Engine Pipeline */}
+        <ScrollReveal>
+          <TechPipelineSection />
+        </ScrollReveal>
+
+        {/* Chapter 07: The Daily Habit & Return Loop */}
         <ScrollReveal>
           <ReturnLoopSection />
         </ScrollReveal>

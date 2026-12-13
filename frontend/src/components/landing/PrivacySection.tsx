@@ -34,12 +34,12 @@ export default function PrivacySection() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 w-fit">
               <span aria-hidden="true" className="w-2 h-2 rounded-full bg-accent" />
               <span className="text-[11px] font-mono font-bold text-white uppercase tracking-wider">
-                Your camera, your choice
+                CLIENT-SIDE PRIVACY ARCHITECTURE
               </span>
             </div>
 
             <p className="text-sm text-text-muted leading-relaxed pt-1 font-sans">
-              FitVision checks your movement in your browser while you train.
+              FitVision is architected around on-device computer vision. Camera frames are evaluated strictly in local browser memory and are never transmitted to any server.
             </p>
           </div>
 
@@ -69,10 +69,10 @@ export default function PrivacySection() {
                       />
                     </svg>
                   </span>
-                  <span>Camera access</span>
+                  <span>In-Browser Camera Processing</span>
                 </div>
                 <p className="text-xs sm:text-sm text-text-muted leading-relaxed font-sans">
-                  Allow camera access when you’re ready for your first set.
+                  Camera frames are processed strictly in local browser memory. No camera feed, raw pixel buffer, or video recording is ever uploaded or transmitted across the network.
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-border-subtle flex items-center gap-2 text-[11px] font-mono text-accent font-semibold">
@@ -86,11 +86,11 @@ export default function PrivacySection() {
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 8.5L6.5 12L13 4.5" />
                 </svg>
-                <span>You choose when to start</span>
+                <span>No Video Frames Transmitted</span>
               </div>
             </Card>
 
-            {/* Card 2: Workout history */}
+            {/* Card 2: Local Model Evaluation */}
             <Card
               variant="elevated"
               padding="md"
@@ -114,10 +114,10 @@ export default function PrivacySection() {
                       />
                     </svg>
                   </span>
-                  <span>Workout history</span>
+                  <span>Local Model Evaluation</span>
                 </div>
                 <p className="text-xs sm:text-sm text-text-muted leading-relaxed font-sans">
-                  Sign in to review your completed sets and see how many reps you did.
+                  The application downloads static web assets and the MediaPipe runtime to run locally on your machine. Pose detection and rep analysis execute entirely in-browser without sending video to backend inference servers.
                 </p>
               </div>
               <div className="mt-5 pt-3 border-t border-border-subtle flex items-center gap-2 text-[11px] font-mono text-white/80 font-semibold">
@@ -131,7 +131,7 @@ export default function PrivacySection() {
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 8.5L6.5 12L13 4.5" />
                 </svg>
-                <span>Available when signed in</span>
+                <span>Local Client Inference</span>
               </div>
             </Card>
           </div>

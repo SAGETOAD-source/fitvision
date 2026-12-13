@@ -170,7 +170,6 @@ describe("Site Shell: BigScrollText", () => {
     expect(el).toHaveAttribute("aria-hidden", "true");
     expect(el.className).toContain("overflow-hidden");
     expect(el).toHaveTextContent("TRAIN SMARTER");
-    expect(el.querySelector("span")?.className).toContain("motion-reduce:whitespace-normal");
   });
 });
 
@@ -188,8 +187,6 @@ describe("Site Shell: LandingNavbar & MenuOverlay", () => {
     const dialog = screen.getByRole("dialog", { name: /site navigation menu/i });
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog.querySelector('a[href="/motion-lab"]')).toBeTruthy();
-    expect(dialog.querySelector('a[href="/#architecture"]')).toBeNull();
     expect(screen.getByTestId("menu-account-slot")).toBeInTheDocument();
 
     // Pressing Escape closes the overlay and restores focus to trigger

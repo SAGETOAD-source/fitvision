@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -49,7 +49,9 @@ function formatUtcDateShort(iso: string): string {
 export function DashboardView() {
   const router = useRouter();
   const routerRef = useRef(router);
-  routerRef.current = router;
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
   const {
     user,
     profile,
@@ -63,7 +65,8 @@ export function DashboardView() {
   const [recentWorkouts, setRecentWorkouts] =
     useState<WorkoutListResponse | null>(null);
   const [routine, setRoutine] = useState<RoutineResponse | null>(null);
-  const [dataLoading, setDataLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [dataError, setDataError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,57 +77,54 @@ export function DashboardView() {
 
   const profileGoal = profile?.body_goal ?? "muscular";
   const profileFocus = profile?.focus_area ?? null;
-
-  const loadDashboard = useCallback(async () => {
-    setDataLoading(true);
-    setDataError(null);
-
-    const routineParams = new URLSearchParams({ goal: profileGoal });
-    if (profileFocus) routineParams.set("focus", profileFocus);
-
-    try {
-      const [statsRes, workoutsRes, routineRes] = await Promise.all([
-        fetch("/api/stats", { cache: "no-store" }),
-        fetch("/api/workouts?limit=5&offset=0", { cache: "no-store" }),
-        fetch(`/api/routines?${routineParams.toString()}`, {
-          cache: "no-store",
-        }),
-      ]);
-
-      if (statsRes.status === 401 || workoutsRes.status === 401) {
-        routerRef.current.replace("/login?next=%2Fdashboard");
-        return;
-      }
-
-      if (!statsRes.ok || !workoutsRes.ok) {
-        setDataError("Unable to load your training statistics right now.");
-        return;
-      }
-
-      const [statsJson, workoutsJson, routineJson] = await Promise.all([
-        statsRes.json().catch(() => null),
-        workoutsRes.json().catch(() => null),
-        routineRes.ok ? routineRes.json().catch(() => null) : Promise.resolve(null),
-      ]);
-
-      setStats((statsJson?.stats as StatsResponse | undefined) ?? null);
-      setRecentWorkouts(
-        (workoutsJson as WorkoutListResponse | undefined) ?? null
-      );
-      setRoutine((routineJson?.routine as RoutineResponse | undefined) ?? null);
-    } catch {
-      setDataError("Unable to reach the FitVision server. Please retry.");
-    } finally {
-      setDataLoading(false);
-    }
-  }, [profileGoal, profileFocus]);
+  const requestKey = JSON.stringify([user?.email, profileGoal, profileFocus, attempt]);
+  const dataLoading = loadedKey !== requestKey;
 
   useEffect(() => {
-    if (authLoading) return;
-    if (authError && !user) return;
-    if (!user) return;
-    loadDashboard();
-  }, [authLoading, authError, user, loadDashboard]);
+    if (authLoading || !user) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const routineParams = new URLSearchParams({ goal: profileGoal });
+    if (profileFocus) routineParams.set("focus", profileFocus);
+    void Promise.all([
+      fetch("/api/stats", { cache: "no-store", signal }),
+      fetch("/api/workouts?limit=5&offset=0", { cache: "no-store", signal }),
+      fetch(`/api/routines?${routineParams.toString()}`, { cache: "no-store", signal }),
+    ])
+      .then(async ([statsRes, workoutsRes, routineRes]) => {
+        if (signal.aborted) return;
+        if (statsRes.status === 401 || workoutsRes.status === 401) {
+          routerRef.current.replace("/login?next=%2Fdashboard");
+          return;
+        }
+
+        if (!statsRes.ok || !workoutsRes.ok) {
+          setDataError("Unable to load your training statistics right now.");
+          return;
+        }
+
+        const [statsJson, workoutsJson, routineJson] = await Promise.all([
+          statsRes.json().catch(() => null),
+          workoutsRes.json().catch(() => null),
+          routineRes.ok ? routineRes.json().catch(() => null) : Promise.resolve(null),
+        ]);
+        if (signal.aborted) return;
+        setDataError(null);
+        setStats((statsJson?.stats as StatsResponse | undefined) ?? null);
+        setRecentWorkouts(
+          (workoutsJson as WorkoutListResponse | undefined) ?? null
+        );
+        setRoutine((routineJson?.routine as RoutineResponse | undefined) ?? null);
+      })
+      .catch(() => {
+        if (!signal.aborted) setDataError("Unable to reach the FitVision server. Please retry.");
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadedKey(requestKey);
+      });
+
+    return () => controller.abort();
+  }, [authLoading, user, profileGoal, profileFocus, requestKey]);
 
   if (authLoading || (user && dataLoading)) {
     return (
@@ -149,7 +149,7 @@ export function DashboardView() {
             <Button
               variant="primary"
               size="md"
-              onClick={() => (authError && !user ? refresh() : loadDashboard())}
+              onClick={() => (authError && !user ? refresh() : setAttempt((n) => n + 1))}
             >
               Retry
             </Button>
@@ -163,7 +163,8 @@ export function DashboardView() {
   const totalReps = stats?.total_reps ?? 0;
   const streakDays = stats?.current_streak_days ?? 0;
   const dailySeries = stats?.reps_last_7_days ?? [];
-  const maxDailyReps = Math.max(1, ...dailySeries.map((d) => d.reps));
+  const peakReps = Math.max(0, ...dailySeries.map((d) => d.reps));
+  const maxDailyReps = Math.max(1, peakReps);
   const repsPerExercise = stats?.reps_per_exercise ?? {};
   const maxExerciseReps = Math.max(
     1,
@@ -292,7 +293,7 @@ export function DashboardView() {
               </h2>
             </div>
             <span className="font-mono text-xs text-text-muted">
-              Peak: {Math.max(0, ...dailySeries.map((d) => d.reps))} reps
+              Best day · {peakReps} {peakReps === 1 ? "rep" : "reps"}
             </span>
           </div>
 
@@ -318,7 +319,7 @@ export function DashboardView() {
                           : "bg-surface-elevated border border-border-subtle"
                       }`}
                       style={{ height: `${pct}%` }}
-                      title={`${day.date}: ${day.reps} reps`}
+                      title={`${day.date} · ${day.reps} ${day.reps === 1 ? "rep" : "reps"}`}
                     />
                   </div>
                   <span className="font-mono text-[9px] sm:text-[10px] text-text-muted uppercase whitespace-nowrap">
@@ -358,7 +359,7 @@ export function DashboardView() {
                     <span className="text-white font-semibold uppercase">
                       {getDisplayName(key)}
                     </span>
-                    <span className="text-text-muted">{count} reps</span>
+                    <span className="text-text-muted">{count} {count === 1 ? "rep" : "reps"}</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-surface-elevated overflow-hidden">
                     {widthPct > 0 && (
@@ -467,7 +468,7 @@ export function DashboardView() {
                     <div className="font-display text-lg font-black text-accent">
                       {w.rep_count}{" "}
                       <span className="font-mono text-[11px] text-text-muted uppercase">
-                        reps
+                        {w.rep_count === 1 ? "rep" : "reps"}
                       </span>
                     </div>
                   </div>

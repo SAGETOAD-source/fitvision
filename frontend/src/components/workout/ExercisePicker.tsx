@@ -9,7 +9,6 @@ import exercisesSnapshot from "../../../public/exercises_snapshot.json";
 
 interface SnapshotExerciseInfo {
   display_name: string;
-  count_on: string;
 }
 
 const SNAPSHOT_MAP = exercisesSnapshot.exercises as Record<
@@ -169,9 +168,6 @@ export function ExercisePickerSheet({
                   <div className="min-w-0">
                     <div className="font-display text-sm font-black uppercase tracking-tight text-white truncate">
                       {info.display_name}
-                    </div>
-                    <div className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
-                      Count on {info.count_on}
                     </div>
                   </div>
                 </div>

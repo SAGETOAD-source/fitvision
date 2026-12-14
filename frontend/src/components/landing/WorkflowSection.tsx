@@ -10,8 +10,8 @@ const WORKFLOW_STEPS: ProgressAccordionItem[] = [
     num: "01",
     title: "Set Up Your Camera",
     description:
-      "Open FitVision on your laptop or prop your phone a few paces back so your full body remains in view. No markers, calibration grids, or specialized hardware required.",
-    tag: "Laptop Webcam or Phone",
+      "Prop up your phone or open your laptop. Step back until you can see your whole body, including your feet.",
+    tag: "Full body",
     imageSrc: "/images/editorial/workflow-setup.png",
     imageAlt:
       "Female athlete standing at full-body training distance facing a laptop camera in a dark concrete studio",
@@ -20,8 +20,8 @@ const WORKFLOW_STEPS: ProgressAccordionItem[] = [
     num: "02",
     title: "Move Naturally",
     description:
-      "Perform your workout at your normal tempo. FitVision tracks 33 anatomical keypoints and calculates joint flexion angles directly in your browser on every frame.",
-    tag: "On-Device Pose Tracking",
+      "Start your first rep at a comfortable pace. Stay in view as you move through the exercise.",
+    tag: "Your pace",
     imageSrc: "/images/editorial/workflow-movement.png",
     imageAlt:
       "Female athlete performing a controlled parallel bodyweight squat in a dark performance studio",
@@ -30,11 +30,10 @@ const WORKFLOW_STEPS: ProgressAccordionItem[] = [
     num: "03",
     title: "Get Instant Feedback",
     description:
-      "Watch your repetitions register cleanly upon reaching full extension, confirm proper depth, and receive immediate corrective cues when posture needs refinement.",
-    tag: "Live 2m HUD & Rep Counter",
+      "Check the count between reps. A short tip on screen tells you what to adjust on your next one.",
+    tag: "Form tips",
     imageSrc: "/images/editorial/workflow-feedback.png",
-    imageAlt:
-      "Female athlete tracked with skeletal pose keypoints for instant real-time rep and form feedback",
+    imageAlt: "An athlete with a guide showing how FitVision follows her movement",
   },
 ];
 
@@ -46,7 +45,7 @@ export default function WorkflowSection() {
     >
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
         <div className="space-y-3">
-          <SectionLabel>Chapter 03 · How It Works</SectionLabel>
+          <SectionLabel>Getting started</SectionLabel>
           <div>
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl text-white font-black uppercase tracking-tight fv-text-balance">
               How FitVision Works
@@ -55,7 +54,7 @@ export default function WorkflowSection() {
           </div>
         </div>
         <p className="text-sm sm:text-base text-text-muted max-w-md font-sans leading-relaxed">
-          No wearables. No external sensors. Launch your camera and receive immediate, distraction-free athletic feedback.
+          Pick an exercise or follow a routine. All you need to get started is a camera and room to move.
         </p>
       </div>
 

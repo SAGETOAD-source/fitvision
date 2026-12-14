@@ -84,18 +84,12 @@ export function OnboardingWizard() {
   const { transitionPush } = usePageTransition();
 
   const [step, setStep] = useState<1 | 2>(1);
-  const [selectedGoal, setSelectedGoal] = useState<BodyGoal | null>(null);
-  const [selectedFocus, setSelectedFocus] = useState<FocusSelection>("balanced");
+  const [goalDraft, setSelectedGoal] = useState<BodyGoal>();
+  const [focusDraft, setSelectedFocus] = useState<FocusSelection>();
+  const selectedGoal = goalDraft ?? profile?.body_goal ?? null;
+  const selectedFocus = focusDraft ?? profile?.focus_area ?? "balanced";
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  // Pre-populate if returning to update preferences
-  useEffect(() => {
-    if (profile?.body_goal && selectedGoal === null) {
-      setSelectedGoal(profile.body_goal);
-      setSelectedFocus(profile.focus_area ?? "balanced");
-    }
-  }, [profile, selectedGoal]);
 
   // Redirect ONLY on confirmed session expiry (never on backend 5xx/unreachable)
   useEffect(() => {

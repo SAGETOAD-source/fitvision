@@ -8,6 +8,9 @@ node_modules/
 
 # next.js
 /.next/
+
+# Reproducible, locally served MediaPipe assets
+/public/vision/
 /out/
 
 # production

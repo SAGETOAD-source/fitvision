@@ -73,8 +73,8 @@ describe("Storytelling UX & Visual Polish", () => {
 
     render(<TaglineReveal />);
     const section = screen.getByTestId("tagline-reveal-section");
-    expect(section).toHaveTextContent(/Every rep measured in your browser/i);
-    expect(section).toHaveTextContent(/Zero video ever leaves the room/i);
+    expect(section).toHaveTextContent(/You focus on your form\./i);
+    expect(section).toHaveTextContent(/We keep count of every rep\./i);
 
     const words = section.querySelectorAll("[data-lit]");
     expect(words.length).toBeGreaterThan(10);
@@ -88,7 +88,8 @@ describe("Storytelling UX & Visual Polish", () => {
     expect(html).toContain("/routines");
     expect(html).toContain("/workout?routine=1&amp;goal=muscular");
     expect(html).toContain("/dashboard");
-    expect(html).toContain("One Rhythm. Every Day.");
+    expect(html).toContain("Build a routine");
+    expect(html).toContain("Start strength routine");
   });
 
   it("Landing sections contain zero visible TODO placeholder strings", () => {

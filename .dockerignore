@@ -1,0 +1,8 @@
+# Build with the repository root as context. Only send runtime inputs.
+**
+!Backend/requirements.txt
+!Backend/app/**/*.py
+!Backend/alembic/**/*.py
+!Backend/alembic/script.py.mako
+!Backend/alembic.ini
+!models/rf_*_model.pkl

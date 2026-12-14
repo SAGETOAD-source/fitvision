@@ -1,62 +1,36 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { SectionLabel } from "@/components/ui/SectionLabel";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-interface ManifestoToken {
-  word: string;
-  accent?: boolean;
+const MANIFESTO_LINES = [
+  "You focus on your form.",
+  "We keep count of every rep.",
+].map((line) => line.split(" "));
+
+function Wave({ position }: { position: "top" | "bottom" }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={`absolute inset-x-0 h-10 sm:h-16 w-full ${position === "top" ? "top-0" : "bottom-0 rotate-180"}`}
+      viewBox="0 0 1440 64"
+      preserveAspectRatio="none"
+    >
+      <path fill="black" d="M0 0H1440V10C940 135 560 -58 0 53Z" />
+    </svg>
+  );
 }
-
-const MANIFESTO_LINES: ReadonlyArray<ReadonlyArray<ManifestoToken>> = [
-  [
-    { word: "Every" },
-    { word: "rep" },
-    { word: "measured" },
-    { word: "in" },
-    { word: "your", accent: true },
-    { word: "browser.", accent: true },
-  ],
-  [
-    { word: "Every" },
-    { word: "angle" },
-    { word: "verified" },
-    { word: "in" },
-    { word: "real" },
-    { word: "time." },
-  ],
-  [
-    { word: "Zero", accent: true },
-    { word: "video", accent: true },
-    { word: "ever" },
-    { word: "leaves" },
-    { word: "the" },
-    { word: "room." },
-  ],
-];
 
 const TOTAL_WORDS = MANIFESTO_LINES.reduce((sum, line) => sum + line.length, 0);
 
-/**
- * Scroll-lit word-by-word editorial manifesto chapter.
- * - Words start dimmed (opacity-25) and illuminate sequentially in reading order as the
- *   user scrolls through the section using a single rAF-throttled scroll listener.
- * - Under prefers-reduced-motion: reduce, all words render at full contrast immediately.
- */
+// Highlight each word in reading order as the section enters the viewport.
 export default function TaglineReveal() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [litCount, setLitCount] = useState<number>(TOTAL_WORDS);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (mq?.matches) {
-      setReducedMotion(true);
-      setLitCount(TOTAL_WORDS);
-      return;
-    }
+    if (reducedMotion) return;
 
     let rafId = 0;
 
@@ -81,7 +55,7 @@ export default function TaglineReveal() {
       }
     };
 
-    computeLitWords();
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
 
@@ -90,7 +64,7 @@ export default function TaglineReveal() {
       window.removeEventListener("resize", onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [reducedMotion]);
 
   let runningIndex = 0;
 
@@ -99,41 +73,36 @@ export default function TaglineReveal() {
       ref={sectionRef}
       id="manifesto"
       data-testid="tagline-reveal-section"
-      className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-16 sm:py-28 scroll-mt-28 md:scroll-mt-32"
+      className="relative overflow-hidden bg-brand px-4 py-20 sm:py-28"
     >
-      <div className="max-w-4xl mx-auto text-center space-y-6">
-        <div className="flex justify-center">
-          <SectionLabel>Chapter 02 · The Standard</SectionLabel>
-        </div>
-
-        <p className="font-display text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight leading-[1.18] fv-text-balance">
+      <Wave position="top" />
+      <div className="relative mx-auto max-w-6xl text-center">
+        <p className="font-display text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight leading-tight fv-text-balance">
           {MANIFESTO_LINES.map((line, lineIdx) => (
-            <span key={lineIdx} className="block mt-1.5 first:mt-0">
-              {line.map((token) => {
+            <span key={lineIdx} className={lineIdx === 0 ? "block" : "mt-2 block font-serif italic font-medium normal-case tracking-normal"}>
+              {line.map((word, index) => {
                 const wordIdx = runningIndex++;
                 const isLit = reducedMotion || wordIdx < litCount;
-                const colorClass = token.accent ? "text-accent" : "text-white";
 
                 return (
                   <React.Fragment key={`${lineIdx}-${wordIdx}`}>
                     <span
                       data-lit={isLit ? "true" : "false"}
-                      className={`inline-block transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:opacity-100 ${colorClass} ${
-                        isLit ? "opacity-100" : "opacity-25"
+                      className={`inline-block transition-opacity duration-300 ease-out motion-reduce:transition-none motion-reduce:opacity-100 ${
+                        isLit ? "opacity-100" : "opacity-60"
                       }`}
                     >
-                      {token.word}
+                      {word}
                     </span>
-                    {token !== line[line.length - 1] ? " " : null}
+                    {index < line.length - 1 ? " " : null}
                   </React.Fragment>
                 );
               })}
             </span>
           ))}
         </p>
-
-        <div aria-hidden="true" className="w-16 h-1 bg-brand mx-auto pt-0.5" />
       </div>
+      <Wave position="bottom" />
     </section>
   );
 }

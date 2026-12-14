@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useReducer, useRef, useCallback, useState } from "react";
+import React, { useEffect, useReducer, useRef, useCallback } from "react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import Image from "next/image";
 
 export interface AccordionState {
@@ -113,17 +114,7 @@ export function ProgressAccordion({
   className = "",
   ariaLabel = "How FitVision works",
 }: ProgressAccordionProps) {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-
+  const prefersReducedMotion = useReducedMotion();
   const effectiveAutoAdvance = autoAdvance && !prefersReducedMotion;
 
   const [state, dispatch] = useReducer(

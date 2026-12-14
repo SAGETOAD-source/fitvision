@@ -7,9 +7,6 @@ export interface SectionLabelProps extends React.HTMLAttributes<HTMLSpanElement>
   variant?: SectionLabelVariant;
 }
 
-/**
- * Bracketed uppercase section label, e.g. [ HOW IT WORKS ]
- */
 export function SectionLabel({
   children,
   variant = "accent",
@@ -20,16 +17,12 @@ export function SectionLabel({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] ${colorClasses} ${className}`.trim()}
+      className={`inline-flex items-center gap-2 font-sans text-xs uppercase font-semibold leading-snug tracking-widest ${colorClasses} ${className}`.trim()}
       {...rest}
     >
-      <span aria-hidden="true" className="text-brand font-black">
-        [
-      </span>
+      <span aria-hidden="true" className="font-mono text-base font-normal">[</span>
       <span>{children}</span>
-      <span aria-hidden="true" className="text-brand font-black">
-        ]
-      </span>
+      <span aria-hidden="true" className="font-mono text-base font-normal">]</span>
     </span>
   );
 }

@@ -322,9 +322,11 @@ export function PageTransition() {
   const [overlay, setOverlay] = useState<OverlayState>(INITIAL_OVERLAY);
 
   const routerRef = useRef(router);
-  routerRef.current = router;
   const pathnameRef = useRef(pathname);
-  pathnameRef.current = pathname;
+  useLayoutEffect(() => {
+    routerRef.current = router;
+    pathnameRef.current = pathname;
+  }, [router, pathname]);
 
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const layerDarkRef = useRef<HTMLDivElement | null>(null);

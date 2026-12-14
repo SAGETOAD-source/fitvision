@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer, useRef, useCallback } from "react";
 import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
+import { POSE_MODEL_PATH, VISION_RUNTIME_PATH } from "@/lib/vision_assets";
 import { ExerciseConfig, ModelData, NormalizedLandmark } from "@/lib/types";
 import { RepCounter } from "@/lib/rep_counter";
 import { predict } from "@/lib/classifier";
@@ -194,8 +195,8 @@ export function cleanupWorkoutEngine(
 
 export interface UseWorkoutEngineProps {
   exerciseKey: string;
-  videoRef: React.RefObject<HTMLVideoElement>;
-  canvasRef: React.RefObject<HTMLCanvasElement>;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
   onStop?: (stats: { reps: number; exercise: string }) => void;
 }
 
@@ -217,6 +218,27 @@ export function useWorkoutEngine({
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
   const landmarkerRef = useRef<PoseLandmarker | null>(null);
   const tokenRef = useRef<RunToken | null>(null);
+  const unwatchCamera = useRef<(() => void) | null>(null);
+  const pendingCamera = useRef<Promise<MediaStream> | null>(null);
+
+  const releaseRun = useCallback((video: HTMLVideoElement | null) => {
+    tokenRef.current?.cancel();
+    tokenRef.current = null;
+    unwatchCamera.current?.();
+    unwatchCamera.current = null;
+    cleanupWorkoutEngine(
+      streamRef.current,
+      animFrameIdRef.current,
+      wakeLockRef.current,
+      undefined,
+      video,
+      landmarkerRef.current
+    );
+    animFrameIdRef.current = null;
+    streamRef.current = null;
+    wakeLockRef.current = null;
+    landmarkerRef.current = null;
+  }, []);
 
   const requestWakeLock = useCallback(async (token: RunToken) => {
     if (typeof navigator !== "undefined" && "wakeLock" in navigator) {
@@ -237,10 +259,20 @@ export function useWorkoutEngine({
     }
   }, []);
 
-  const initializeEngine = useCallback(async (token: RunToken) => {
+  const initializeEngine = useCallback(async (completedReps = 0) => {
+    const token = createRunToken();
     tokenRef.current = token;
+    const videoEl = videoRef.current;
+    const disconnect = () => {
+      if (token.cancelled) return;
+      releaseRun(videoEl);
+      dispatch({
+        type: "CAMERA_DISCONNECTED",
+        message: "Check your camera, then reconnect to continue this set.",
+      });
+    };
 
-    dispatch({ type: "INIT_START", exerciseKey: safeExercise });
+    dispatch({ type: "INIT_START", exerciseKey: safeExercise, completedReps });
 
     try {
       let cfg: ExerciseConfig;
@@ -258,7 +290,9 @@ export function useWorkoutEngine({
         throw new Error(`Exercise '${safeExercise}' configuration not found.`);
       }
 
+      // Keep completed reps, but never join a partial movement across a camera gap.
       repCounterRef.current = new RepCounter(safeExercise, cfg);
+      repCounterRef.current.repCount = completedReps;
 
       const modelResult = await runGuardedStep(token, async () => {
         const modelResp = await fetch(`/models/${safeExercise}.json`);
@@ -275,15 +309,12 @@ export function useWorkoutEngine({
 
       // G1: Await FilesetResolver and PoseLandmarker directly.
       // If token is cancelled, close marker immediately and return.
-      const vision = await FilesetResolver.forVisionTasks(
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm"
-      );
+      const vision = await FilesetResolver.forVisionTasks(VISION_RUNTIME_PATH);
       if (token.cancelled) return;
 
       const marker = await PoseLandmarker.createFromOptions(vision, {
         baseOptions: {
-          modelAssetPath:
-            "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+          modelAssetPath: POSE_MODEL_PATH,
           delegate: "GPU",
         },
         runningMode: "VIDEO",
@@ -310,96 +341,85 @@ export function useWorkoutEngine({
         },
         audio: false,
       };
-      const getUserMediaPromise = navigator.mediaDevices.getUserMedia(constraints);
-
-      let cameraStream: MediaStream | null = null;
-      let timedOut = false;
-      let abandonedPromise: Promise<MediaStream> | null = null;
-
-      if (shouldTimeout) {
-        const timedResult = await withTimeout(getUserMediaPromise, 10000, "Your camera did not respond. Check that it is connected, or try another camera.");
-        cameraStream = timedResult.value;
-        timedOut = timedResult.timedOut;
-        abandonedPromise = timedResult.abandonedPromise;
-      } else {
-        cameraStream = await getUserMediaPromise;
-      }
-
-      if (timedOut) {
-        if (abandonedPromise) {
-          abandonedPromise.then((lateStream) => {
-            lateStream.getTracks().forEach((track) => track.stop());
-          }).catch(() => { /* ignore */ });
-        }
-
-        if (!token.cancelled) {
-          dispatch({
-            type: "ERROR",
-            message: "Your camera did not respond. Check that it is connected, or try another camera.",
-          });
-        }
-        return;
-      }
-
-      if (!cameraStream) {
-        throw new Error("Failed to get camera stream");
-      }
-
-      const streamResult = await runGuardedStep(token, async () => cameraStream!);
-
-      if (streamResult.cancelled) {
-        // F3: stop tracks of a stream obtained by a cancelled run (Req 2 / Req 3)
-        cameraStream!.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      const stream = streamResult.value!;
-
-      if (token.cancelled) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-
-      streamRef.current = stream;
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        try {
-          await videoRef.current.play();
-        } catch (playErr) {
-          if (token.cancelled && isCancellationError(playErr)) {
-            return;
+      const request = navigator.mediaDevices.getUserMedia(constraints);
+      pendingCamera.current = request;
+      let cameraStream: MediaStream;
+      try {
+        if (shouldTimeout) {
+          const result = await withTimeout(request, 10000, "Your camera did not respond.");
+          if (result.timedOut || !result.value) {
+            request.then((late) => late.getTracks().forEach((t) => t.stop())).catch(() => {});
+            throw new TimeoutError("Your camera did not respond. Check the connection and try again.");
           }
-          throw playErr;
+          cameraStream = result.value;
+        } else {
+          cameraStream = await request;
         }
+      } finally {
+        if (pendingCamera.current === request) pendingCamera.current = null;
       }
 
-      // F6: check cancellation after video.play()
       if (token.cancelled) {
-        stream.getTracks().forEach((track) => track.stop());
+        cameraStream.getTracks().forEach((track) => track.stop());
         return;
       }
 
-      // F7: pass token so cancelled run releases sentinel immediately without assigning
-      await requestWakeLock(token);
+      streamRef.current = cameraStream;
+      const track = cameraStream.getVideoTracks()[0];
+      if (!track || track.readyState === "ended") {
+        disconnect();
+        return;
+      }
+      track.addEventListener("ended", disconnect);
+      unwatchCamera.current = () => track.removeEventListener("ended", disconnect);
 
-      // F6: check cancellation after requestWakeLock() before dispatching or starting RAF loop
-      if (token.cancelled) {
-        stream.getTracks().forEach((track) => track.stop());
+      if (!videoEl) throw new Error("The workout video is unavailable. Please retry.");
+      videoEl.srcObject = cameraStream;
+      await videoEl.play();
+      if (token.cancelled) return;
+      await requestWakeLock(token);
+      if (token.cancelled) return;
+
+      // A stopped track can retain a playable last frame without firing an ended event.
+      const isEnded = () => track.readyState === "ended";
+      if (isEnded()) {
+        disconnect();
         return;
       }
 
       dispatch({ type: "CAMERA_READY" });
 
+      let lastFrameTime = -1;
       const runLoop = () => {
-        const video = videoRef.current;
+        if (token.cancelled) return;
+        if (isEnded()) {
+          disconnect();
+          return;
+        }
+        const video = videoEl;
         const canvas = canvasRef.current;
 
-        if (video && canvas && video.readyState >= 2 && landmarkerRef.current) {
+        if (
+          canvas && video.readyState >= 2 && !track.muted &&
+          video.currentTime !== lastFrameTime && landmarkerRef.current
+        ) {
+          lastFrameTime = video.currentTime;
           const timestamp = performance.now();
-          const results = landmarkerRef.current.detectForVideo(video, timestamp);
+          let results;
+          try {
+            results = landmarkerRef.current.detectForVideo(video, timestamp);
+          } catch {
+            if (isEnded()) {
+              disconnect();
+            } else {
+              releaseRun(videoEl);
+              dispatch({ type: "ERROR", message: "Movement tracking stopped. Retry to continue this set." });
+            }
+            return;
+          }
 
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
+          if (canvas.width !== video.videoWidth) canvas.width = video.videoWidth;
+          if (canvas.height !== video.videoHeight) canvas.height = video.videoHeight;
           const ctx = canvas.getContext("2d");
           if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -438,83 +458,44 @@ export function useWorkoutEngine({
       };
 
       animFrameIdRef.current = requestAnimationFrame(runLoop);
-    } catch (err: any) {
-      // F4a: ignore cancellation errors from a cancelled run (Req 4)
-      if (token.cancelled && isCancellationError(err)) {
+    } catch (err: unknown) {
+      if (token.cancelled) return;
+      const failure = err instanceof DOMException || err instanceof Error ? err : null;
+      const name = failure?.name;
+      const message = failure?.message ?? "";
+      if (name === "NotFoundError" || name === "NotReadableError" || name === "OverconstrainedError") {
+        releaseRun(videoEl);
+        dispatch({
+          type: "CAMERA_DISCONNECTED",
+          message: name === "NotReadableError"
+            ? "Close other apps using the camera, then reconnect."
+            : "No camera detected. Check the connection and reconnect. If it stays unavailable, finish this set before restarting your browser.",
+        });
         return;
       }
-      // F4b: AbortError on a NON-cancelled run must be surfaced, not swallowed (Req 4)
-      if (isCancellationError(err)) {
-        if (!token.cancelled) {
-          dispatch({
-            type: "ERROR",
-            message: (err as Error).message || "Camera playback was interrupted.",
-          });
-        }
-        return;
-      }
-      // F4c / Req 5: non-cancellation errors only dispatch when this run's token is not cancelled
-      if (!token.cancelled) {
-        console.error("useWorkoutEngine init failure:", err);
-        if (
-          err.name === "NotAllowedError" ||
-          err.name === "PermissionDeniedError" ||
-          err.message?.includes("Permission denied")
-        ) {
-          dispatch({ type: "PERMISSION_DENIED" });
-        } else {
-          dispatch({
-            type: "ERROR",
-            message: err.message || "Failed to initialize workout engine.",
-          });
-        }
+      releaseRun(videoEl);
+      if (name === "NotAllowedError" || name === "PermissionDeniedError" || message.includes("Permission denied")) {
+        dispatch({ type: "PERMISSION_DENIED" });
+      } else {
+        dispatch({ type: "ERROR", message: message || "Unable to start the workout. Please retry." });
       }
     }
-  }, [safeExercise, videoRef, canvasRef, requestWakeLock]);
+  }, [safeExercise, videoRef, canvasRef, requestWakeLock, releaseRun]);
 
   const retry = useCallback(() => {
-    cleanupWorkoutEngine(
-      streamRef.current,
-      animFrameIdRef.current,
-      wakeLockRef.current,
-      undefined,
-      videoRef.current,
-      landmarkerRef.current
-    );
-    animFrameIdRef.current = null;
-    streamRef.current = null;
-    wakeLockRef.current = null;
-    landmarkerRef.current = null;
-
-    if (tokenRef.current) {
-      tokenRef.current.cancel();
-    }
-    const newToken = createRunToken();
-    initializeEngine(newToken);
-  }, [initializeEngine]);
+    // A pending browser permission prompt cannot be cancelled by the page.
+    if (pendingCamera.current) return false;
+    const completed = repCounterRef.current?.repCount ?? state.repCount;
+    releaseRun(videoRef.current);
+    void initializeEngine(completed);
+    return true;
+  }, [initializeEngine, releaseRun, state.repCount, videoRef]);
 
   const stopWorkout = useCallback(() => {
-    if (tokenRef.current) {
-      tokenRef.current.cancel();
-    }
-    cleanupWorkoutEngine(
-      streamRef.current,
-      animFrameIdRef.current,
-      wakeLockRef.current,
-      undefined,
-      videoRef.current,
-      landmarkerRef.current
-    );
-    animFrameIdRef.current = null;
-    streamRef.current = null;
-    wakeLockRef.current = null;
-    landmarkerRef.current = null;
+    releaseRun(videoRef.current);
     dispatch({ type: "STOP" });
-
-    if (onStop) {
-      onStop({ reps: state.repCount, exercise: safeExercise });
-    }
-  }, [onStop, state.repCount, safeExercise]);
+    onStop?.({ reps: state.repCount, exercise: safeExercise });
+  }, [onStop, state.repCount, safeExercise, videoRef, releaseRun]);
 
   const resetReps = useCallback(() => {
     repCounterRef.current?.reset();
@@ -522,30 +503,23 @@ export function useWorkoutEngine({
   }, []);
 
   useEffect(() => {
-    const token = createRunToken();
-    initializeEngine(token);
-
     const videoEl = videoRef.current;
-
-    return () => {
-      token.cancel();
-      if (tokenRef.current) {
-        tokenRef.current.cancel();
-      }
-      cleanupWorkoutEngine(
-        streamRef.current,
-        animFrameIdRef.current,
-        wakeLockRef.current,
-        undefined,
-        videoRef.current || videoEl,
-        landmarkerRef.current
-      );
-      animFrameIdRef.current = null;
-      streamRef.current = null;
-      wakeLockRef.current = null;
-      landmarkerRef.current = null;
+    // A document cached by browser navigation can outlive its React tree's active view.
+    const onPageHide = () => {
+      if (!tokenRef.current) return;
+      releaseRun(videoEl);
+      dispatch({
+        type: "CAMERA_DISCONNECTED",
+        message: "Camera paused. Reconnect to continue this set.",
+      });
     };
-  }, [initializeEngine, videoRef]);
+    window.addEventListener("pagehide", onPageHide);
+    void initializeEngine();
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      releaseRun(videoEl);
+    };
+  }, [initializeEngine, releaseRun, videoRef]);
 
   return {
     state,

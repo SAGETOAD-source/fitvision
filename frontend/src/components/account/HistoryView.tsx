@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Card, LoadingSpinner, SectionLabel } from "@/components/ui";
@@ -35,7 +35,9 @@ function formatUtcTimestamp(iso: string): string {
 export function HistoryView() {
   const router = useRouter();
   const routerRef = useRef(router);
-  routerRef.current = router;
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
   const {
     user,
     isLoading: authLoading,
@@ -49,7 +51,10 @@ export function HistoryView() {
     ValidExerciseKey | "all"
   >("all");
   const [data, setData] = useState<WorkoutListResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const requestKey = JSON.stringify([user?.email, offset, attempt]);
+  const loading = loadedKey !== requestKey;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -58,35 +63,36 @@ export function HistoryView() {
     }
   }, [sessionExpired]);
 
-  const fetchHistory = useCallback(async (pageOffset: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(
-        `/api/workouts?limit=${PAGE_SIZE}&offset=${pageOffset}`,
-        { cache: "no-store" }
-      );
-      if (res.status === 401) {
-        routerRef.current.replace("/login?next=%2Fhistory");
-        return;
-      }
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(json?.detail || "Unable to load workout history.");
-        return;
-      }
-      setData(json as WorkoutListResponse);
-    } catch {
-      setError("Unable to reach the FitVision server. Please retry.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     if (authLoading || !user) return;
-    fetchHistory(offset);
-  }, [authLoading, user, offset, fetchHistory]);
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    void fetch(`/api/workouts?limit=${PAGE_SIZE}&offset=${offset}`, { cache: "no-store", signal })
+      .then(async (res) => {
+        if (signal.aborted) return;
+        if (res.status === 401) {
+          routerRef.current.replace("/login?next=%2Fhistory");
+          return;
+        }
+        const json = await res.json().catch(() => null);
+        if (signal.aborted) return;
+        if (!res.ok) {
+          setError(json?.detail || "Unable to load workout history.");
+          return;
+        }
+        setError(null);
+        setData(json as WorkoutListResponse);
+      })
+      .catch(() => {
+        if (!signal.aborted) setError("Unable to reach the FitVision server. Please retry.");
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadedKey(requestKey);
+      });
+
+    return () => controller.abort();
+  }, [authLoading, user, offset, requestKey]);
 
   if (authLoading) {
     return (
@@ -207,7 +213,7 @@ export function HistoryView() {
           <Button
             variant="primary"
             size="sm"
-            onClick={() => fetchHistory(offset)}
+            onClick={() => setAttempt((n) => n + 1)}
           >
             Retry
           </Button>
@@ -267,7 +273,7 @@ export function HistoryView() {
                       {item.rep_count}
                     </span>
                     <span className="font-mono text-xs uppercase text-text-muted ml-1.5">
-                      reps
+                      {item.rep_count === 1 ? "rep" : "reps"}
                     </span>
                   </div>
 

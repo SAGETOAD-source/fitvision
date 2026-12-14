@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import dynamic from 'next/dynamic';
 import MotionLabControls, { CameraPreset } from './MotionLabControls';
 import StaticFallback from './StaticFallback';
@@ -18,8 +19,9 @@ export default function MotionLabClient() {
   const [currentView, setCurrentView] = useState<CameraPreset>('profile');
 
   // Playback & Reduced Motion state
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [isReducedMotion, setIsReducedMotion] = useState<boolean>(false);
+  const isReducedMotion = useReducedMotion();
+  const [playback, setPlayback] = useState<{ reduced: boolean; playing: boolean } | null>(null);
+  const isPlaying = playback?.reduced === isReducedMotion ? playback.playing : !isReducedMotion;
 
   // Real-time kinematic state (nullable initial state, populated dynamically from live 3D coordinates)
   const [calculatedAngle, setCalculatedAngle] = useState<number | null>(null);
@@ -29,42 +31,22 @@ export default function MotionLabClient() {
   const [isVisible, setIsVisible] = useState<boolean>(true);
 
   // WebGL support and runtime context state
-  const [webglSupported, setWebglSupported] = useState<boolean>(true);
+  const [webglSupported, setWebglSupported] = useState<boolean | null>(null);
   const [contextLost, setContextLost] = useState<boolean>(false);
 
-  // 1. Detect prefers-reduced-motion and WebGL support on mount
-  useEffect(() => {
-    // Check reduced motion
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (motionQuery.matches) {
-      setIsReducedMotion(true);
-      setIsPlaying(false); // Initialize paused in standing posture per spec
-    }
-
-    const handleMotionChange = (e: MediaQueryListEvent) => {
-      if (e.matches) {
-        setIsReducedMotion(true);
-        setIsPlaying(false);
-      } else {
-        setIsReducedMotion(false);
-      }
-    };
-    motionQuery.addEventListener('change', handleMotionChange);
-
-    // Check WebGL availability
+  // Probe the browser only after the viewport mounts, before creating the 3D scene.
+  const attachViewport = useCallback((el: HTMLDivElement | null) => {
+    containerRef.current = el;
+    if (!el) return;
     try {
-      const testCanvas = document.createElement('canvas');
-      const gl = testCanvas.getContext('webgl2') || testCanvas.getContext('webgl');
-      if (!gl) {
-        setWebglSupported(false);
-      }
+      const canvas = document.createElement('canvas');
+      const probe = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      setWebglSupported(Boolean(probe));
+      // Fiber owns the scene renderer. Release only this temporary capability check.
+      probe?.getExtension('WEBGL_lose_context')?.loseContext();
     } catch {
       setWebglSupported(false);
     }
-
-    return () => {
-      motionQuery.removeEventListener('change', handleMotionChange);
-    };
   }, []);
 
   // 2. IntersectionObserver to gate frameloop when scrolled out of view
@@ -116,17 +98,19 @@ export default function MotionLabClient() {
   }, []);
 
   const handleTogglePlay = useCallback(() => {
-    setIsPlaying((prev) => !prev);
-  }, []);
+    setPlayback({ reduced: isReducedMotion, playing: !isPlaying });
+  }, [isReducedMotion, isPlaying]);
 
   return (
     <div
-      ref={containerRef}
+      ref={attachViewport}
       className="w-full max-w-5xl mx-auto flex flex-col gap-6"
     >
       {/* 3D Viewport or Static Fallback Container */}
       <div className="w-full aspect-[4/3] sm:aspect-[16/10] max-h-[580px] relative">
-        {!webglSupported || contextLost ? (
+        {webglSupported === null ? (
+          <StaticFallback message="Initializing 3D Canvas..." />
+        ) : !webglSupported || contextLost ? (
           <StaticFallback
             isError={true}
             message={

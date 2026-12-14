@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
+import { POSE_MODEL_PATH, VISION_RUNTIME_PATH } from "@/lib/vision_assets";
 import { ExerciseConfig, ModelData, NormalizedLandmark } from "@/lib/types";
 import { RepCounter } from "@/lib/rep_counter";
 import { predict } from "@/lib/classifier";
@@ -56,6 +57,10 @@ export default function M0Page() {
 
   // 1. Fetch config and model
   useEffect(() => {
+    let cancelled = false;
+    let detector: PoseLandmarker | undefined;
+    const video = videoRef.current;
+
     async function loadAssets() {
       try {
         setInitStatus("Loading bundled exercise configuration...");
@@ -72,23 +77,28 @@ export default function M0Page() {
         const modelData: ModelData = await modelResp.json();
         setModel(modelData);
 
-        setInitStatus("Initializing MediaPipe PoseLandmarker...");
-        const vision = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm"
-        );
+        if (cancelled) return;
+        setInitStatus("Loading movement tracking...");
+        const vision = await FilesetResolver.forVisionTasks(VISION_RUNTIME_PATH);
+        if (cancelled) return;
         const marker = await PoseLandmarker.createFromOptions(vision, {
           baseOptions: {
-            modelAssetPath:
-              "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+            modelAssetPath: POSE_MODEL_PATH,
             delegate: "GPU",
           },
           runningMode: "VIDEO",
           numPoses: 1,
         });
+        if (cancelled) {
+          marker.close();
+          return;
+        }
+        detector = marker;
         setLandmarker(marker);
 
         setInitStatus("Ready");
       } catch (err: any) {
+        if (cancelled) return;
         console.error("Initialization error:", err);
         setInitStatus(`Error: ${err.message || String(err)}`);
       }
@@ -96,29 +106,45 @@ export default function M0Page() {
     loadAssets();
 
     return () => {
+      cancelled = true;
       if (animationFrameIdRef.current) {
         cancelAnimationFrame(animationFrameIdRef.current);
       }
+      if (video?.srcObject instanceof MediaStream) {
+        video.srcObject.getTracks().forEach((track) => track.stop());
+        video.srcObject = null;
+      }
+      detector?.close();
     };
   }, []);
 
   // 2. Start / Stop Webcam
   const startWebcam = async () => {
     if (!videoRef.current || !landmarker || !config || !model) return;
+    const video = videoRef.current;
+    let stream: MediaStream | undefined;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false,
       });
-      videoRef.current.srcObject = stream;
-      await videoRef.current.play();
+      if (videoRef.current !== video) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      video.srcObject = stream;
+      await video.play();
+      if (videoRef.current !== video || video.srcObject !== stream) return;
       setIsRunning(true);
       setMode("webcam");
       repCounterRef.current?.reset();
       setRepCount(0);
       setFeedback(null);
-      processWebcamLoop();
+      animationFrameIdRef.current = requestAnimationFrame(processWebcamLoop);
     } catch (err: any) {
-      alert("Failed to access camera: " + err.message);
+      stream?.getTracks().forEach((track) => track.stop());
+      if (video.srcObject === stream) video.srcObject = null;
+      if (videoRef.current === video) alert("Failed to access camera: " + err.message);
     }
   };
 
@@ -136,13 +162,12 @@ export default function M0Page() {
   };
 
   // 3. Live Webcam processing loop
-  const processWebcamLoop = () => {
+  const processWebcamLoop = (timestamp: number) => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas || !landmarker || !config || !model) return;
 
     if (video.readyState >= 2) {
-      const timestamp = performance.now();
       const results = landmarker.detectForVideo(video, timestamp);
 
       canvas.width = video.videoWidth;
@@ -201,11 +226,11 @@ export default function M0Page() {
     video.onloadeddata = () => {
       setIsRunning(true);
       video.play();
-      processVideoBenchmarkLoop();
+      animationFrameIdRef.current = requestAnimationFrame(processVideoBenchmarkLoop);
     };
   };
 
-  const processVideoBenchmarkLoop = () => {
+  const processVideoBenchmarkLoop = (timestamp: number) => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas || !landmarker || !config || !model) return;
@@ -218,7 +243,6 @@ export default function M0Page() {
     }
 
     if (video.readyState >= 2) {
-      const timestamp = performance.now();
       const results = landmarker.detectForVideo(video, timestamp);
       frameCountRef.current += 1;
 

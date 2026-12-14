@@ -56,6 +56,8 @@ async def lifespan(app: FastAPI):
     if settings.environment == "production":
         if settings.jwt_secret_key == DEFAULT_JWT_SECRET:
             raise RuntimeError("Refusing to start in production with the default JWT_SECRET_KEY")
+        if settings.jwt_algorithm != "HS256" or len(settings.jwt_secret_key.encode()) < 32:
+            raise RuntimeError("Production requires HS256 and a key of at least 32 bytes")
         if not settings.cors_origin_list or "*" in settings.cors_origin_list:
             raise RuntimeError("Refusing to start in production with CORS_ORIGINS='*' or empty")
         if not settings.bff_proxy_secret:
@@ -103,6 +105,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         debug=settings.debug,
+        openapi_url=None if settings.environment == "production" else "/openapi.json",
         lifespan=lifespan,
     )
 

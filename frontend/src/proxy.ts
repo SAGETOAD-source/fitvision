@@ -6,23 +6,37 @@ import {
   clearSessionCookie,
 } from "@/lib/server/backend_api";
 
-/**
- * Guard ONLY account-protected routes.
- * Landing page (/), /routines (public recommendation hub), /workout,
- * /motion-lab, /m0, /login, and /signup stay public.
- */
+// Every page gets a script nonce. Only the account routes need a login.
 export const config = {
-  matcher: [
-    "/onboarding",
-    "/onboarding/:path*",
-    "/dashboard",
-    "/dashboard/:path*",
-    "/history",
-    "/history/:path*",
-    "/profile",
-    "/profile/:path*",
-  ],
+  matcher: ["/((?!api/|_next/|images/|vision/|models/|exercises_snapshot.json|favicon.ico).*)"],
 };
+
+const protectedPage = /^\/(onboarding|dashboard|history|profile)(?:\/|$)/;
+
+function renderPage(request: NextRequest) {
+  if (process.env.NODE_ENV !== "production") return NextResponse.next();
+  const nonce = btoa(crypto.randomUUID());
+  const policy = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    "connect-src 'self'",
+  ].join("; ");
+  // Next reads the request policy when applying nonces to its bootstrap scripts.
+  const headers = new Headers(request.headers);
+  headers.set("Content-Security-Policy", policy);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", policy);
+  return response;
+}
 
 function redirectToLogin(request: NextRequest): NextResponse {
   const targetPath = safeReturnPath(
@@ -33,7 +47,8 @@ function redirectToLogin(request: NextRequest): NextResponse {
   return NextResponse.redirect(loginUrl);
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  if (!protectedPage.test(request.nextUrl.pathname)) return renderPage(request);
   const token = request.cookies.get(SESSION_COOKIE)?.value;
 
   // No session cookie -> redirect to /login?next=<safePath>
@@ -56,9 +71,9 @@ export async function middleware(request: NextRequest) {
 
     // Backend 200 or backend 5xx/other error:
     // On 5xx, do NOT clear the cookie and do NOT redirect; let the page load and show a clear error.
-    return NextResponse.next();
+    return renderPage(request);
   } catch {
     // Backend unreachable: do NOT clear the cookie and do NOT redirect; let the page show a clear error.
-    return NextResponse.next();
+    return renderPage(request);
   }
 }

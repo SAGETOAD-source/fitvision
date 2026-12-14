@@ -1,12 +1,13 @@
 """
 middleware.py
 
-Two pieces of cross-cutting behavior every request should get:
+Cross-cutting behavior for every request
 
 1. A unique request ID, generated per request and echoed back in the
    `X-Request-ID` response header - lets a frontend or client log a
    failing request ID and you can grep it straight out of backend logs.
 2. Timing + structured access logging (method, path, status, duration).
+3. Browser response protections, including for CORS preflight.
 """
 
 import time
@@ -38,7 +39,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         except Exception:
             duration_ms = (time.perf_counter() - start) * 1000
             logger.error(
-                f"{request.method} {request.url.path} -> UNHANDLED EXCEPTION ({duration_ms:.1f}ms)",
+                f"{request.method} {request.scope['path']} -> UNHANDLED EXCEPTION ({duration_ms:.1f}ms)",
                 extra={"request_id": request_id},
             )
             raise
@@ -47,8 +48,19 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
         duration_ms = (time.perf_counter() - start) * 1000
         logger.info(
-            f"{request.method} {request.url.path} -> {response.status_code} ({duration_ms:.1f}ms)",
+            f"{request.method} {request.scope['path']} -> {response.status_code} ({duration_ms:.1f}ms)",
             extra={"request_id": request_id},
         )
         response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        # Interactive API docs render HTML with their own scripts and styles.
+        policy = "frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+        if not response.headers.get("content-type", "").startswith("text/html"):
+            policy += "; default-src 'none'; form-action 'none'"
+        response.headers["Content-Security-Policy"] = policy
+        if request.scope["scheme"] == "https":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response

@@ -8,7 +8,7 @@ Two distinct checks, deliberately not merged into one:
                        whether to restart the container.
 
   GET /health/ready  - readiness: "is it safe to send this instance
-                       real traffic." Fails if models aren't loaded.
+                       real traffic." Requires the full model set and a database connection.
                        Used by load balancers to decide whether to
                        route traffic here yet - important during
                        rolling deploys so a fresh instance doesn't
@@ -17,8 +17,11 @@ Two distinct checks, deliberately not merged into one:
 """
 
 from fastapi import APIRouter, Depends, Response, status
+from sqlalchemy.exc import SQLAlchemyError
+from sqlmodel import Session, select
 
 from app.config import get_settings
+from app.db.database import get_session
 from app.dependencies import get_model_registry, get_sessions
 from app.exercises_config import EXERCISES
 from app.models.schemas import HealthResponse
@@ -44,9 +47,20 @@ def liveness(
 
 
 @router.get("/health/ready")
-def readiness(response: Response, registry: ModelRegistry = Depends(get_model_registry)):
-    all_loaded = len(registry.missing) == 0 and len(registry.loaded) == len(EXERCISES)
-    if not all_loaded:
+def readiness(
+    response: Response,
+    registry: ModelRegistry = Depends(get_model_registry),
+    session: Session = Depends(get_session),
+):
+    missing = sorted((set(EXERCISES) - set(registry.loaded)) | set(registry.missing))
+    ready = False
+    if not missing:
+        try:
+            ready = session.exec(select(1)).one() == 1
+        except SQLAlchemyError:
+            # Do not include database diagnostics in a public probe.
+            pass
+
+    if not ready:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return {"ready": False, "missing_models": registry.missing}
-    return {"ready": True, "missing_models": []}
+    return {"ready": ready, "missing_models": missing}

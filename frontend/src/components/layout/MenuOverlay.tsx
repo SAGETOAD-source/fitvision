@@ -14,11 +14,10 @@ export interface MenuOverlayProps {
 
 const OVERLAY_LINKS = [
   { label: "Routines", href: "/routines" },
-  { label: "Experience", href: "/#experience" },
-  { label: "Workflow", href: "/#workflow" },
+  { label: "Home", href: "/#experience" },
+  { label: "How it works", href: "/#workflow" },
   { label: "Exercises", href: "/#exercises" },
   { label: "Motion Lab", href: "/motion-lab" },
-  { label: "Architecture", href: "/#architecture" },
   { label: "Privacy", href: "/#privacy" },
 ] as const;
 
@@ -168,7 +167,7 @@ export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
                 <span className="font-mono text-xs text-accent font-bold fv-tabular">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <span className="font-display text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight text-white group-hover:text-accent transition-colors duration-200">
+                <span className="font-display text-xl sm:text-3xl lg:text-4xl xl:text-5xl font-black uppercase tracking-tight text-white group-hover:text-accent transition-colors duration-200">
                   {item.label}
                 </span>
               </Link>
@@ -289,10 +288,6 @@ export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
             </Link>
           </div>
         )}
-
-        <span className="text-xs font-mono text-white/50">
-          On-device vision processing. No video frames transmitted.
-        </span>
       </div>
     </div>
   );

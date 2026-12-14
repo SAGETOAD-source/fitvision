@@ -88,7 +88,7 @@ export default function LandingNavbar() {
         {/* Tier 1 (Desktop Utility Bar) */}
         <div className="hidden md:block border-b border-border-subtle bg-bg-base/90">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.14em] text-text-muted">
-            <span className="text-white/60">On-Device Pose Tracking</span>
+            <span className="text-white/70">Live form coaching</span>
             <div className="flex items-center gap-6">
               <Link
                 href="/routines"
@@ -99,24 +99,18 @@ export default function LandingNavbar() {
               >
                 Routines
               </Link>
-              <a
-                href="/#motion-lab"
+              <Link
+                href="/motion-lab"
                 className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Motion Lab
-              </a>
-              <a
-                href="/#architecture"
-                className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                Architecture
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/#privacy"
                 className="hover:text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 Privacy
-              </a>
+              </Link>
               <span aria-hidden="true" className="h-3 w-px bg-border-subtle" />
 
               {user ? (
@@ -239,24 +233,24 @@ export default function LandingNavbar() {
             className="hidden md:flex items-center gap-8 text-xs font-display font-bold uppercase tracking-[0.14em] text-text-muted"
             aria-label="Main Navigation"
           >
-            <a
+            <Link
               href="/#experience"
               className="hover:text-white transition-colors duration-150 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              Experience
-            </a>
-            <a
+              Home
+            </Link>
+            <Link
               href="/#workflow"
               className="hover:text-white transition-colors duration-150 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              Workflow
-            </a>
-            <a
+              How it works
+            </Link>
+            <Link
               href="/#exercises"
               className="hover:text-white transition-colors duration-150 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               Exercises
-            </a>
+            </Link>
           </nav>
 
           {/* Right (Desktop): Signature CTA + Circular Menu Trigger */}

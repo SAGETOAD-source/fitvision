@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import WorkoutScreen from "@/components/WorkoutScreen";
 import { usePageTransition } from "@/components/layout/PageTransition";
@@ -29,54 +29,50 @@ function WorkoutContent() {
   const [routineQueue, setRoutineQueue] = useState<RoutineQueueItem[] | null>(
     null
   );
-  const [routineLoading, setRoutineLoading] = useState(isRoutineMode);
-  const [routineError, setRoutineError] = useState<string | null>(null);
-
-  const loadRoutine = useCallback(async () => {
-    if (!isRoutineMode) return;
-    if (!validGoal) {
-      setRoutineLoading(false);
-      setRoutineError("Missing or invalid routine goal parameter.");
-      return;
-    }
-
-    setRoutineLoading(true);
-    setRoutineError(null);
-    try {
-      const params = new URLSearchParams({ goal: validGoal });
-      if (validFocus) {
-        params.set("focus", validFocus);
-      }
-      const res = await fetch(`/api/routines?${params.toString()}`, {
-        cache: "no-store",
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.routine) {
-        setRoutineError(
-          data?.detail || "Unable to load your routine. Please retry."
-        );
-        return;
-      }
-
-      const routine = data.routine as RoutineResponse;
-      const queue: RoutineQueueItem[] = routine.exercises.map((item) => ({
-        exercise: item.exercise,
-        targetSets: item.sets,
-        targetReps: item.reps,
-      }));
-      setRoutineQueue(queue);
-    } catch {
-      setRoutineError("Unable to reach the FitVision server. Please retry.");
-    } finally {
-      setRoutineLoading(false);
-    }
-  }, [isRoutineMode, validGoal, validFocus]);
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = JSON.stringify([validGoal, validFocus, attempt]);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [loadError, setRoutineError] = useState<string | null>(null);
+  const routineLoading = validGoal && loadedKey !== requestKey;
+  const routineError = validGoal ? loadError : "Missing or invalid routine goal parameter.";
 
   useEffect(() => {
-    if (isRoutineMode) {
-      loadRoutine();
+    if (!isRoutineMode || !validGoal) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const params = new URLSearchParams({ goal: validGoal });
+    if (validFocus) {
+      params.set("focus", validFocus);
     }
-  }, [isRoutineMode, loadRoutine]);
+    void fetch(`/api/routines?${params.toString()}`, { cache: "no-store", signal })
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (signal.aborted) return;
+        if (!res.ok || !data?.routine) {
+          setRoutineError(
+            data?.detail || "Unable to load your routine. Please retry."
+          );
+          return;
+        }
+
+        const routine = data.routine as RoutineResponse;
+        const queue: RoutineQueueItem[] = routine.exercises.map((item) => ({
+          exercise: item.exercise,
+          targetSets: item.sets,
+          targetReps: item.reps,
+        }));
+        setRoutineError(null);
+        setRoutineQueue(queue);
+      })
+      .catch(() => {
+        if (!signal.aborted) setRoutineError("Unable to reach the FitVision server. Please retry.");
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadedKey(requestKey);
+      });
+
+    return () => controller.abort();
+  }, [isRoutineMode, validGoal, validFocus, requestKey]);
 
   if (isRoutineMode) {
     if (routineLoading) {
@@ -103,7 +99,7 @@ function WorkoutContent() {
               {routineError || "No exercises were returned for this routine."}
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button variant="primary" size="md" onClick={loadRoutine}>
+              <Button variant="primary" size="md" onClick={() => setAttempt((n) => n + 1)}>
                 Retry
               </Button>
               <Button

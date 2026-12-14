@@ -17,7 +17,8 @@ import { POST as logoutPOST } from "@/app/api/auth/logout/route";
 import { GET as meGET } from "@/app/api/auth/me/route";
 import { GET as profileGET, PUT as profilePUT } from "@/app/api/profile/route";
 import { GET as routinesGET } from "@/app/api/routines/route";
-import { middleware, config as middlewareConfig } from "@/middleware";
+import { POST as workoutPOST } from "@/app/api/workouts/route";
+import { proxy, config as proxyConfig } from "@/proxy";
 
 function makeFakeJwt(expOffsetSeconds = 3600): string {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
@@ -324,6 +325,32 @@ describe("BFF Auth & Proxy Route Handlers", () => {
     expect(put401Res.cookies.get(SESSION_COOKIE)?.maxAge).toBe(0);
   });
 
+  it("validates and forwards optional workout save keys on every retry", async () => {
+    const send = (key?: string) => workoutPOST(new NextRequest("http://localhost:3000/api/workouts", {
+      method: "POST",
+      headers: {
+        Cookie: `${SESSION_COOKIE}=${makeFakeJwt()}`,
+        "Content-Type": "application/json",
+        ...(key === undefined ? {} : { "Idempotency-Key": key }),
+      },
+      body: JSON.stringify({
+        exercise: "squat", rep_count: 2,
+        started_at: "2026-12-12T12:00:00Z", ended_at: "2026-12-12T12:00:15Z",
+      }),
+    }));
+    const forwarded: (string | null)[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+      forwarded.push(new Headers(init?.headers).get("Idempotency-Key"));
+      return Response.json({ id: 7 });
+    });
+    const key = "ba10575b-a44a-43c8-a954-b7f34aae0c51";
+    expect((await send("not-a-uuid")).status).toBe(422);
+    expect((await send(key)).status).toBe(200);
+    expect((await send(key)).status).toBe(200);
+    expect((await send()).status).toBe(200);
+    expect(forwarded).toEqual([key, key, null]);
+  });
+
   it("GET /api/routines proxies valid goal/focus and rejects invalid params with 422", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
       new Response(
@@ -355,22 +382,30 @@ describe("BFF Auth & Proxy Route Handlers", () => {
   });
 });
 
-describe("Middleware Route Guard", () => {
-  it("guards /onboarding, /dashboard, /history, /profile and leaves /, /routines, and /workout public", () => {
-    expect(middlewareConfig.matcher).toContain("/onboarding");
-    expect(middlewareConfig.matcher).toContain("/dashboard");
-    expect(middlewareConfig.matcher).toContain("/history");
-    expect(middlewareConfig.matcher).toContain("/profile");
-    expect(middlewareConfig.matcher).not.toContain("/routines");
-    expect(middlewareConfig.matcher).not.toContain("/routines/:path*");
-    expect(middlewareConfig.matcher).not.toContain("/");
-    expect(middlewareConfig.matcher).not.toContain("/workout");
-    expect(middlewareConfig.matcher).not.toContain("/workout/:path*");
+describe("Proxy Route Guard", () => {
+  it("guards account routes and gives public pages fresh script nonces", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(proxyConfig.matcher).toHaveLength(1);
+    for (const path of ["/onboarding", "/dashboard", "/history", "/profile", "/profile/edit"]) {
+      const response = await proxy(new NextRequest("https://example.test" + path));
+      expect(response.status).toBe(307);
+    }
+    const policies = new Set<string>();
+    for (const path of ["/", "/", "/routines", "/workout", "/motion-lab", "/login"]) {
+      const response = await proxy(new NextRequest("https://example.test" + path));
+      expect(response.status).toBe(200);
+      const policy = response.headers.get("content-security-policy") ?? "";
+      const script = policy.split(";").find(rule => rule.includes("script-src"));
+      expect(script).toContain("'nonce-");
+      expect(script).not.toContain("'unsafe-inline'");
+      expect(policies.has(policy)).toBe(false);
+      policies.add(policy);
+    }
   });
 
   it("redirects unauthenticated visitors to /login?next=<path>", async () => {
     const req = new NextRequest("http://localhost:3000/dashboard");
-    const res = await middleware(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe(
       "http://localhost:3000/login?next=%2Fdashboard"
@@ -386,7 +421,7 @@ describe("Middleware Route Guard", () => {
     const req = new NextRequest("http://localhost:3000/dashboard", {
       headers: { Cookie: `${SESSION_COOKIE}=expired` },
     });
-    const res = await middleware(req);
+    const res = await proxy(req);
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe(
       "http://localhost:3000/login?next=%2Fdashboard"
@@ -403,7 +438,7 @@ describe("Middleware Route Guard", () => {
     const req = new NextRequest("http://localhost:3000/history", {
       headers: { Cookie: `${SESSION_COOKIE}=valid-token` },
     });
-    const res = await middleware(req);
+    const res = await proxy(req);
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
     expect(res.cookies.get(SESSION_COOKIE)).toBeUndefined();
@@ -418,7 +453,7 @@ describe("Middleware Route Guard", () => {
     const req = new NextRequest("http://localhost:3000/onboarding", {
       headers: { Cookie: `${SESSION_COOKIE}=valid-token` },
     });
-    const res = await middleware(req);
+    const res = await proxy(req);
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
     expect(res.cookies.get(SESSION_COOKIE)).toBeUndefined();

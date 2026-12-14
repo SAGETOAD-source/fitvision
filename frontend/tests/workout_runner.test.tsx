@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 const hookEvents: Array<{ type: "mount" | "unmount"; exercise: string }> = [];
 const mockStopWorkout = vi.fn();
 const mockRetry = vi.fn();
-let mockHookStatus: "loading" | "active" | "permission_denied" | "error" = "active";
+let mockHookStatus: "loading" | "active" | "permission_denied" | "disconnected" | "error" = "active";
 let mockHookReps = 0;
 
 vi.mock("@/hooks/useWorkoutEngine", () => ({
@@ -112,6 +112,43 @@ describe("WorkoutScreen remount-on-switch & URL sync", () => {
     expect(screen.getByTestId("slow-loading-hint")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /retry/i }));
     expect(mockRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("slow-loading-hint")).toBeNull();
+    act(() => { vi.advanceTimersByTime(10000); });
+    expect(screen.getByRole("button", { name: /retry/i })).toBeEnabled();
+  });
+
+  it("explains a pending permission request instead of firing repeat camera starts", () => {
+    vi.useFakeTimers();
+    mockHookStatus = "loading";
+    mockRetry.mockReturnValueOnce(false);
+    render(<WorkoutScreen mode="free" exerciseKey="squat" />);
+    act(() => { vi.advanceTimersByTime(10000); });
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(screen.getByText(/camera permission prompt/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /cancel session/i })).toBeEnabled();
+  });
+
+  it("offers reconnect or finish with completed reps after camera loss", () => {
+    mockHookStatus = "disconnected";
+    mockHookReps = 7;
+    render(<WorkoutScreen mode="free" exerciseKey="squat" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/camera disconnected/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/7 reps/i);
+    fireEvent.click(screen.getByRole("button", { name: /reconnect/i }));
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: /^finish$/i }));
+    expect(screen.getByTestId("summary-total-reps")).toHaveTextContent("7");
+  });
+
+  it("keeps controls behind an interruption out of the tab order and reports saved reps", () => {
+    mockHookStatus = "error";
+    mockHookReps = 2;
+    render(<WorkoutScreen mode="free" exerciseKey="squat" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/workout paused/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/2 reps kept/i);
+    expect(screen.getByRole("button", { name: /stop workout/i }).closest("[inert]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /retry/i }).closest("[inert]")).toBeNull();
   });
 });
 

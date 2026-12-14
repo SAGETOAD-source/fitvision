@@ -27,6 +27,7 @@ export type WorkoutStatus =
   | "active"
   | "permission_denied"
   | "body_not_visible"
+  | "disconnected"
   | "error"
   | "stopped";
 
@@ -42,7 +43,8 @@ export interface WorkoutState {
 }
 
 export type WorkoutAction =
-  | { type: "INIT_START"; exerciseKey: string }
+  | { type: "INIT_START"; exerciseKey: string; completedReps?: number }
+  | { type: "CAMERA_DISCONNECTED"; message: string }
   | { type: "CONFIG_LOADED"; config: ExerciseConfig; model: ModelData }
   | { type: "CAMERA_READY" }
   | { type: "PERMISSION_DENIED" }
@@ -76,9 +78,7 @@ export function workoutReducer(
     case "INIT_START":
       return {
         ...initialWorkoutState(action.exerciseKey),
-        exerciseKey: isValidExerciseKey(action.exerciseKey)
-          ? action.exerciseKey
-          : "squat",
+        repCount: action.completedReps ?? 0,
       };
 
     case "CONFIG_LOADED":
@@ -89,6 +89,7 @@ export function workoutReducer(
       };
 
     case "CAMERA_READY":
+      if (state.status !== "loading") return state;
       return {
         ...state,
         status: "active",
@@ -100,6 +101,15 @@ export function workoutReducer(
         status: "permission_denied",
       };
 
+    case "CAMERA_DISCONNECTED":
+      return {
+        ...state,
+        status: "disconnected",
+        confirmedState: "PAUSED",
+        feedback: null,
+        errorMessage: action.message,
+      };
+
     case "ERROR":
       return {
         ...state,
@@ -108,10 +118,11 @@ export function workoutReducer(
       };
 
     case "FRAME_UPDATE": {
-      // If workout is stopped or in error/permission denied, ignore frame updates
+      // Ignore stale frames from a stopped or interrupted run.
       if (
         state.status === "stopped" ||
         state.status === "permission_denied" ||
+        state.status === "disconnected" ||
         state.status === "error"
       ) {
         return state;

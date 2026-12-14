@@ -3,7 +3,7 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-12-14 | **Session #:** 43
+**Last updated:** 2026-12-15 | **Session #:** 44
 **Updated by:** Codex (GPT-6) on release/fitvision-20261214
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
@@ -92,6 +92,24 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 ---
 
 ## 4. Done
+
+### Session 44 deployment
+
+- Website https://fitvision-sagetoad.vercel.app is deployed on Vercel. API https://fitvision-api-5bbp.onrender.com is live on Render free in Singapore. Both health probes returned 200 and all six trained models loaded. Existing unrelated hosted services and data were preserved.
+- Neon free project FitVision (soft-shadow-24753556), production branch br-holy-sunset-biut2zql, database fitvision. No existing FitVision project matched. Alembic 0001 through 0003 were generated from repository migrations, tested on a temporary branch, then applied to the fresh production branch. Temporary migration branch was cleaned up.
+- Limited fitvision_app login has no superuser, role creation or database creation rights. Credentials were transferred directly through connectors. Request server secrets match between Vercel and Render.
+- Local baseline 131 backend tests passed with one PostgreSQL skip. Upgraded backend passed 133 with one local skip. Latest GitHub Actions passed backend including real disposable PostgreSQL, frontend, localhost-only ZAP passive baseline, image build and readiness smoke test.
+- Frontend strict lint, TypeScript, 212 tests and production build passed using an isolated release copy. Only the approved reduced-motion accordion change was committed. Personal accordion formatting and FITVISION_DESIGN_SPEC.md remain outside the release.
+- Physical desktop camera started after Motion Lab and ended when the test closed, with no recording. Pagehide cleanup was subsequently fixed and verified using simulated media. Real-phone camera behavior and all-exercise rep accuracy remain untested.
+- Production npm audit and the upgraded isolated Python environment audit reported no known vulnerabilities. PyJWT replaces python-jose. FastAPI and Starlette were upgraded together. Existing HS256 token compatibility was tested.
+- The generated replacement hero was 1672 x 941 and did not meet the requested native 2400 px width. Retained the approved existing hero, as authorized. Its size remains below that original target.
+- Cold tracking asset loading exceeded the first hosted test's 42-second timeout. Mobile and desktop sign-in, onboarding, two counted reps, lost-confirmation retry, exactly two saved history entries, dashboard, profile change and logout passed at 390 and 1440 px with actual hosted MediaPipe and simulated video. The three synthetic QA accounts and their test data were removed after verification.
+- Initial Render start failed with exit 127 because the shell override was interpreted as a single executable. The current Blueprint starts Uvicorn directly. The Neon schema is migrated before release. Runtime error log query since the live deployment returned no entries.
+- Hosting uses free plans. Render's free API sleeps after inactivity, so cold starts apply. The earlier Railway trial project remains provisioned and was not deleted. No paid upgrade was requested.
+
+Files added or updated for this release include render.yaml, .github/workflows/ci.yml, Backend/requirements.txt, Backend/requirements-dev.txt, Backend/app/auth/security.py, Backend/app/main.py, Backend/app/db/provision.py, Backend/tests/test_token_compatibility.py, frontend/package.json, frontend/package-lock.json, frontend/src/proxy.ts, frontend/src/app/layout.tsx, frontend/next.config.mjs, frontend/vitest.setup.ts, frontend/tests/api_bff_routes.test.ts, frontend/tests/useWorkoutEngine_strictmode.test.tsx, frontend/src/hooks/useWorkoutEngine.ts, the approved reduced-motion accordion change, routine and account copy changes, README.md, Backend/BACKEND_README.md and this state file. Earlier approved FitVision changes were included in the release branch.
+
+The Neon workflow guided temporary-branch migration testing, direct migration connections and limited application access. Render deployment and environment guidance informed the Blueprint, secret transfer and live health checks. React and Playwright guidance informed the nonce rendering, cleanup and hosted browser tests. No merge or push to main occurred.
 
 ### Session 43 · Local release report
 
@@ -265,21 +283,15 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 
 ## 5. In progress
 
-- [ ] 2026-12-15. Neon connected and fresh FitVision project soft-shadow-24753556 created on the free plan in Singapore. Production branch br-holy-sunset-biut2zql and database fitvision migrated to 0003_workout_save_keys after temporary-branch verification. Temporary branch cleaned up. fitvision_app has no superuser, role-creation or database-creation rights. Render Blueprint exs-dcg66cafngtc73d1puc0 created free service srv-dcg66h5g1s2s73de1st0 at https://fitvision-api-5bbp.onrender.com. First deployments failed because Render parsed the shell command as a literal executable. Replacing the override with the direct Uvicorn executable. Vercel BACKEND_URL points to this API. Verification pending.
-
-- [ ] 2026-12-15. User approved switching API hosting to Render free with existing Neon data preserved. Vercel frontend is READY. GitHub backend, frontend and localhost ZAP passed. Container smoke check hit an early connection reset after image build. Added a bounded readiness loop and container diagnostics. Render dashboard sign-in completed. render.yaml prepared. Verify Neon identity and migration state before releasing.
-
-- [ ] Release work on 2026-12-15. Vercel fitvision-sagetoad and Railway FitVision production created using existing free plans. New PostgreSQL provisioned. Dependency audits report zero known findings. Backend 133 passed and one PostgreSQL test skipped locally. Frontend 212 passed, strict lint, TypeScript and production build passed in an isolated release copy using only the approved reduced-motion accordion change. Camera opened after Motion Lab and closed without saved frames. Explicit pagehide cleanup added and simulated regression passed. Push branch and run actual CI, Docker, PostgreSQL and localhost ZAP before deploying the reviewed commit. The generated hero was 1672 x 941, so the approved original remains.
-
-- [ ] Session 44. Prepare release/fitvision-20261214 with isolated dependency updates, UI and policy checks, branch-only CI, desktop camera check on the user's ready signal and staged Vercel plus Railway deployment using only free credits and fresh PostgreSQL. Preserve the personal accordion changes and design spec outside the release.
-
-- [ ] Session 43 local implementation is complete. Awaiting review of remaining release blockers. No live deployment.
+- [ ] User review of the deployed site. Deployment and automated hosted checks are complete. Real-phone tracking and real-movement accuracy across all six exercises remain to be validated.
 
 - [ ] Awaiting user review of design/landing-polish-review/ on feat/landing-polish.
 
 - [ ] Awaiting user review of `fix/deploy-hardening` before deploying to Vercel + Render + Neon (configure production env vars including matching `BFF_PROXY_SECRET` on Vercel & Render).
 
 ## 6. Next (recommended order)
+
+- Review the deployed site, verify real-phone camera behavior and all six exercises with real movements, then decide whether to replace the original hero and upgrade hosting. Keep future database migrations separate from the limited app login. Review unused Railway trial resources before deleting them.
 
 - Resolve the dependency review below, then exercise the actual image and PostgreSQL migration chain in isolation. Test cold startup, permissions, interruption and real rep accuracy on phones and desktop.
 - Review desktop and mobile photos. Replacing the hero requires an approved native image at least 2400 px wide and a matching guide.
@@ -429,6 +441,8 @@ Follow the [Windows setup](README.md#local-web-app-on-windows) and [backend rele
 
 ## 10. Session log (append one row per session; newest at bottom)
 
+Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new Neon. All GitHub checks passed. Hosted mobile and desktop workflows passed with actual MediaPipe and simulated video. See section 4 for files, limits and URLs.
+
 | # | Date | Tool / model | What was done | Files changed |
 |---|---|---|---|---|
 | 1 | 2026-10-27 | Claude (Sonnet 5.5) | Read-only review of repo (auth, backend, DB, Neon advice); created AGENTS.md and PROJECT_STATE.md | none in repo yet (the two new files are to be added by the user) |
@@ -479,4 +493,4 @@ Follow the [Windows setup](README.md#local-web-app-on-windows) and [backend rele
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-Work only in C:/fv-site on feat/release-readiness. Read PROJECT_STATE.md and AGENTS.md first. Keep existing changes, including personal ProgressAccordion.tsx edits and untracked FITVISION_DESIGN_SPEC.md. Do not use the separate Desktop working tree. Shared Git metadata only. Session 43 finished the approved local plan and retry/header extension. See section 4 for results and changed files. No commits, pushes, merges, installs, live camera, real database changes or deployment. Next request a separate plan for dependency updates and actual Docker, PostgreSQL and real-device verification. Skip the stale 3001 preview.
+Work only in C:/fv-site on release/fitvision-20261214. Read PROJECT_STATE.md and AGENTS.md. The Vercel site https://fitvision-sagetoad.vercel.app and Render API https://fitvision-api-5bbp.onrender.com are live with a fresh Neon FitVision database. See session 44 for resource IDs, migrations and verification. User approved branch-only commits and pushes, free Render and Neon, credential transfer via connected plugins and a brief desktop camera test. No push to main or merge. Keep personal accordion formatting and FITVISION_DESIGN_SPEC.md untouched. Remaining work is real-phone testing, real exercise accuracy, cold-start performance and user review. The original 1200 px hero was retained by explicit fallback approval. The unused Railway trial project still exists. Never print credentials or change unrelated data.

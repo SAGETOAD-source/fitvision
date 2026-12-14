@@ -97,7 +97,7 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 
 The user approved a shared header that hides on downward scroll and returns when scrolling upward, near the top or when a header control receives focus. The header stays visible while the navigation menu is open. A 12 px movement threshold prevents small scroll fluctuations from toggling it. Only transform is animated and reduced-motion preferences disable the transition.
 
-Files changed are frontend/src/components/landing/LandingNavbar.tsx, frontend/tests/navbar_scroll.test.tsx and PROJECT_STATE.md. The 214 frontend tests, strict lint, TypeScript and production build passed in the isolated frontend copy. Backend tests were not rerun for this frontend-only change. Browser checks and frontend deployment are in progress.
+Files changed are frontend/src/components/landing/LandingNavbar.tsx, frontend/tests/navbar_scroll.test.tsx and PROJECT_STATE.md. The 214 frontend tests, strict lint, TypeScript and production build passed in the isolated frontend copy. Backend tests were not rerun for this frontend-only change. Browser checks and frontend deployment are complete.
 
 User preference from this session is to always use relevant skills. React best practices informed passive listeners, requestAnimationFrame updates and listener cleanup. Web design guidance informed focus visibility and reduced motion. Playwright guidance informed desktop and mobile browser checks and scoped header locators.
 
@@ -291,7 +291,7 @@ The Neon workflow guided temporary-branch migration testing, direct migration co
 
 ## 5. In progress
 
-- [ ] Finish scroll-header browser verification and deploy the tested frontend. Keep the Render API and Neon database configuration unchanged.
+- [x] Scroll-header deployed to Vercel, deployment dpl_G22ZRuuiV24RgJ4NzzydzwJ47EGy, commit 417a759. Hosted 390 and 1440 px checks passed with motion on and reduced motion. Verified downward hiding, upward reveal, menu use, keyboard focus and return to the top. Render API and Neon settings were unchanged. Screenshots are FitVision-live-scroll-hidden-390.jpg, FitVision-live-scroll-revealed-390.jpg and corresponding 1440 images in the existing Codex visualizations folder.
 
 - [x] Session 45 on feat/scroll-header. Header behavior passed browser checks at 390 and 1440 px with reduced motion on and off. Frontend deployment is next.
 
@@ -507,4 +507,4 @@ Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new N
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-Work only in C:/fv-site on release/fitvision-20261214. Read PROJECT_STATE.md and AGENTS.md. The Vercel site https://fitvision-sagetoad.vercel.app and Render API https://fitvision-api-5bbp.onrender.com are live with a fresh Neon FitVision database. See session 44 for resource IDs, migrations and verification. User approved branch-only commits and pushes, free Render and Neon, credential transfer via connected plugins and a brief desktop camera test. No push to main or merge. Keep personal accordion formatting and FITVISION_DESIGN_SPEC.md untouched. Remaining work is real-phone testing, real exercise accuracy, cold-start performance and user review. The original 1200 px hero was retained by explicit fallback approval. The unused Railway trial project still exists. Never print credentials or change unrelated data.
+Work only in C:/fv-site on feat/scroll-header. Read PROJECT_STATE.md and AGENTS.md. The live Vercel frontend includes session 45's scroll-responsive header. All 214 frontend tests, strict lint, TypeScript, build and four hosted browser scenarios passed. The Render API and Neon database from session 44 remain unchanged. Use relevant skills on every task, as the user requested. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md untouched. The approved reduced-motion accordion logic is committed. No merge or push to main. Remaining work is real-phone camera testing, real-movement exercise accuracy, cold-start performance and user review. Original hero retained by fallback approval. Unused Railway trial resources remain. Never print credentials.

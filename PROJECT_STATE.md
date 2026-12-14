@@ -3,7 +3,7 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-12-15 | **Session #:** 45
+**Last updated:** 2026-12-15 | **Session #:** 46
 **Updated by:** Codex (GPT-6) on feat/scroll-header
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
@@ -92,6 +92,14 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 ---
 
 ## 4. Done
+
+### Session 46 release consolidation
+
+User authorized merging the checked current release into main. Consolidation PR https://github.com/SAGETOAD-source/fitvision/pull/8 brings feat/scroll-header, including the release branch, into main. Main was an ancestor of the tested head, so no conflicting main changes required resolution. The source tree matches the deployed code apart from this documentation update. No application files, dependencies, trained models or database schemas changed during consolidation.
+
+Both recent source-head GitHub Actions runs passed. The Vercel project has no Git link and therefore does not automatically deploy a merge. Render automatic deployment is off and its source remains release/fitvision-20261214. Keep both deployment branches. The live URLs remain https://fitvision-sagetoad.vercel.app and https://fitvision-api-5bbp.onrender.com.
+
+PR #6 from feat/frontend-development is an earlier, conflicting implementation and is intentionally excluded. Personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md remain uncommitted. Relevant deployment guidance informed revision and hosting checks. PROJECT_STATE.md is the only local file changed by this task.
 
 ### Session 45 header scrolling
 
@@ -453,6 +461,8 @@ Follow the [Windows setup](README.md#local-web-app-on-windows) and [backend rele
 
 ## 10. Session log (append one row per session; newest at bottom)
 
+Session 46 on 2026-12-15 with Codex. Reviewed current release against main, verified passing source checks and manual hosting settings, and prepared PR #8 for consolidation. No application changes. Only PROJECT_STATE.md changed locally. Check PR #8 for the authoritative merge result.
+
 Session 45 on 2026-12-15 with Codex. Added scroll-responsive shared header and two tests. All 214 frontend tests and production build passed. Four browser scenarios passed. Files changed are LandingNavbar.tsx, navbar_scroll.test.tsx and PROJECT_STATE.md.
 
 Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new Neon. All GitHub checks passed. Hosted mobile and desktop workflows passed with actual MediaPipe and simulated video. See section 4 for files, limits and URLs.
@@ -507,4 +517,4 @@ Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new N
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-Work only in C:/fv-site on feat/scroll-header. Read PROJECT_STATE.md and AGENTS.md. The live Vercel frontend includes session 45's scroll-responsive header. All 214 frontend tests, strict lint, TypeScript, build and four hosted browser scenarios passed. The Render API and Neon database from session 44 remain unchanged. Use relevant skills on every task, as the user requested. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md untouched. The approved reduced-motion accordion logic is committed. No merge or push to main. Remaining work is real-phone camera testing, real-movement exercise accuracy, cold-start performance and user review. Original hero retained by fallback approval. Unused Railway trial resources remain. Never print credentials.
+Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. User approved checked consolidation into main via PR #8. Check its GitHub merge result and main SHA before further work. Preserve feat/scroll-header and release/fitvision-20261214 because explicit deployments refer to them. Vercel and Render remain on their already tested releases. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. Use relevant skills for every task. No further main changes, deployments or database changes are implied by this review. Remaining product work includes real-phone camera testing, real-movement accuracy, cold-start performance and user review. Never print credentials.

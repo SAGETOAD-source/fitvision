@@ -3,8 +3,8 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-12-15 | **Session #:** 44
-**Updated by:** Codex (GPT-6) on release/fitvision-20261214
+**Last updated:** 2026-12-15 | **Session #:** 45
+**Updated by:** Codex (GPT-6) on feat/scroll-header
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
 
@@ -92,6 +92,14 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 ---
 
 ## 4. Done
+
+### Session 45 header scrolling
+
+The user approved a shared header that hides on downward scroll and returns when scrolling upward, near the top or when a header control receives focus. The header stays visible while the navigation menu is open. A 12 px movement threshold prevents small scroll fluctuations from toggling it. Only transform is animated and reduced-motion preferences disable the transition.
+
+Files changed are frontend/src/components/landing/LandingNavbar.tsx, frontend/tests/navbar_scroll.test.tsx and PROJECT_STATE.md. The 214 frontend tests, strict lint, TypeScript and production build passed in the isolated frontend copy. Backend tests were not rerun for this frontend-only change. Browser checks and frontend deployment are in progress.
+
+User preference from this session is to always use relevant skills. React best practices informed passive listeners, requestAnimationFrame updates and listener cleanup. Web design guidance informed focus visibility and reduced motion. Playwright guidance informed desktop and mobile browser checks and scoped header locators.
 
 ### Session 44 deployment
 
@@ -283,6 +291,10 @@ The Neon workflow guided temporary-branch migration testing, direct migration co
 
 ## 5. In progress
 
+- [ ] Finish scroll-header browser verification and deploy the tested frontend. Keep the Render API and Neon database configuration unchanged.
+
+- [x] Session 45 on feat/scroll-header. Header behavior passed browser checks at 390 and 1440 px with reduced motion on and off. Frontend deployment is next.
+
 - [ ] User review of the deployed site. Deployment and automated hosted checks are complete. Real-phone tracking and real-movement accuracy across all six exercises remain to be validated.
 
 - [ ] Awaiting user review of design/landing-polish-review/ on feat/landing-polish.
@@ -440,6 +452,8 @@ Follow the [Windows setup](README.md#local-web-app-on-windows) and [backend rele
 ---
 
 ## 10. Session log (append one row per session; newest at bottom)
+
+Session 45 on 2026-12-15 with Codex. Added scroll-responsive shared header and two tests. All 214 frontend tests and production build passed. Four browser scenarios passed. Files changed are LandingNavbar.tsx, navbar_scroll.test.tsx and PROJECT_STATE.md.
 
 Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new Neon. All GitHub checks passed. Hosted mobile and desktop workflows passed with actual MediaPipe and simulated video. See section 4 for files, limits and URLs.
 

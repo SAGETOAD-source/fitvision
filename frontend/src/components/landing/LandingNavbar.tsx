@@ -13,10 +13,50 @@ export default function LandingNavbar() {
   const { transitionPush, cancelTransition } = usePageTransition();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
   const desktopMenuBtnRef = useRef<HTMLButtonElement | null>(null);
   const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
   const activeTriggerRef = useRef<HTMLButtonElement | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let lastY = Math.max(0, window.scrollY);
+    let travel = 0;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const y = Math.max(0, Math.min(window.scrollY, maxY));
+      const delta = y - lastY;
+      lastY = y;
+      const keyboardFocus = headerRef.current?.contains(document.activeElement)
+        && document.activeElement?.matches(":focus-visible");
+      if (y <= Math.max(80, headerRef.current?.offsetHeight ?? 0) || menuOpen || keyboardFocus) {
+        travel = 0;
+        setHeaderHidden(false);
+        return;
+      }
+      if (!delta) return;
+      travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
+      if (Math.abs(travel) >= 12) {
+        setHeaderHidden(travel > 0);
+        travel = 0;
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    window.addEventListener("pageshow", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("pageshow", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -61,6 +101,7 @@ export default function LandingNavbar() {
   }, [pathname]);
 
   const openMenu = (source: "desktop" | "mobile") => {
+    setHeaderHidden(false);
     activeTriggerRef.current =
       source === "desktop" ? desktopMenuBtnRef.current : mobileMenuBtnRef.current;
     setMenuOpen(true);
@@ -84,7 +125,13 @@ export default function LandingNavbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-gradient-to-b from-bg-base via-bg-base/95 to-bg-base/80 backdrop-blur-md border-b border-border-subtle">
+      <header
+        ref={headerRef}
+        data-testid="site-header"
+        data-hidden={headerHidden && !menuOpen}
+        onFocusCapture={() => setHeaderHidden(false)}
+        className={`sticky top-0 z-40 bg-gradient-to-b from-bg-base via-bg-base/95 to-bg-base/80 backdrop-blur-md border-b border-border-subtle transition-transform duration-200 ease-out motion-reduce:transition-none ${headerHidden && !menuOpen ? "-translate-y-full" : "translate-y-0"}`}
+      >
         {/* Tier 1 (Desktop Utility Bar) */}
         <div className="hidden md:block border-b border-border-subtle bg-bg-base/90">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.14em] text-text-muted">

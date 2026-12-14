@@ -8,7 +8,7 @@ services:
     repo: https://github.com/SAGETOAD-source/fitvision
     dockerfilePath: ./Backend/Dockerfile
     dockerContext: .
-    dockerCommand: /bin/sh -c 'python -m alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1'
+    dockerCommand: /opt/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
     healthCheckPath: /health/ready
     autoDeployTrigger: off
     envVars:

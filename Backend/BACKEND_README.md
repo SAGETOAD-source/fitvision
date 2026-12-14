@@ -60,7 +60,7 @@ Invoke-RestMethod http://127.0.0.1:8000/health/ready
 
 ## Production checklist
 
-Render deployment uses the root render.yaml and repository-root Docker context. Set DATABASE_URL to the existing FitVision Neon database with TLS and BFF_PROXY_SECRET to match Vercel. The startup command applies additive Alembic migrations before serving. Review existing migration state and back up the database before deploying. Free services sleep when idle.
+Render deployment uses the root render.yaml and repository-root Docker context. Set DATABASE_URL to the FitVision Neon database with TLS and BFF_PROXY_SECRET to match Vercel. Apply and verify Alembic migrations using the owner connection before releasing the API. The service starts Uvicorn directly with the limited application login. Free services sleep when idle.
 
 The current release replaces python-jose with PyJWT and updates FastAPI and Starlette together. HS256 tokens require a subject and expiry. Railway runs `python -m app.db.provision` before serving traffic, using its admin connection only for migrations and role grants. The API uses the separate fitvision_app login for requests.
 

@@ -265,6 +265,8 @@ Camera -> MediaPipe Pose -> joint angles -> Random Forest (state) -> debounced R
 
 ## 5. In progress
 
+- [ ] 2026-12-15. User approved switching API hosting to Render free with existing Neon data preserved. Vercel frontend is READY. GitHub backend, frontend and localhost ZAP passed. Container smoke check hit an early connection reset after image build. Added a bounded readiness loop and container diagnostics. Render dashboard sign-in completed. render.yaml prepared. Verify Neon identity and migration state before releasing.
+
 - [ ] Release work on 2026-12-15. Vercel fitvision-sagetoad and Railway FitVision production created using existing free plans. New PostgreSQL provisioned. Dependency audits report zero known findings. Backend 133 passed and one PostgreSQL test skipped locally. Frontend 212 passed, strict lint, TypeScript and production build passed in an isolated release copy using only the approved reduced-motion accordion change. Camera opened after Motion Lab and closed without saved frames. Explicit pagehide cleanup added and simulated regression passed. Push branch and run actual CI, Docker, PostgreSQL and localhost ZAP before deploying the reviewed commit. The generated hero was 1672 x 941, so the approved original remains.
 
 - [ ] Session 44. Prepare release/fitvision-20261214 with isolated dependency updates, UI and policy checks, branch-only CI, desktop camera check on the user's ready signal and staged Vercel plus Railway deployment using only free credits and fresh PostgreSQL. Preserve the personal accordion changes and design spec outside the release.

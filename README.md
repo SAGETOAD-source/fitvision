@@ -85,7 +85,7 @@ All application routes use the `/v1` prefix, except health checks:
 - Dockerized, with liveness/readiness health checks
 
 **Frontend**
-The production release uses request-specific script nonces. Dependency checks run against the isolated release environment. The public service uses a fresh Railway PostgreSQL database and Vercel server routes.
+The production release uses request-specific script nonces. Deployment targets are Vercel for the website and Render for the API, with the existing Neon database. The root render.yaml defines the free API service.
 - React 19 and Next.js 16 App Router
 - Local MediaPipe Tasks Vision and JSON classifiers
 - Server routes for cookie-based sign-in and authenticated API calls

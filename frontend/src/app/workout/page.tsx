@@ -12,6 +12,8 @@ import {
   type FocusArea,
   type RoutineResponse,
 } from "@/lib/auth_contracts";
+import { coachWorkoutFromOverview, parseAssignedPlanId, type AssignedWorkout } from "@/lib/coach_workout";
+import { getExerciseDisplayName } from "@/components/workout/ExercisePicker";
 import { type RoutineQueueItem } from "@/lib/workout_session";
 
 function WorkoutContent() {
@@ -21,6 +23,23 @@ function WorkoutContent() {
   const exerciseParam = searchParams.get("exercise") || "squat";
   const guidedSquat = exerciseParam === "squat" && searchParams.get("setup") === "1";
   const [cameraRequested, setCameraRequested] = useState(false);
+  const coachParam = searchParams.get("coachPlan");
+  const coachPlanId = parseAssignedPlanId(coachParam);
+  const [coachConsent, setCoachConsent] = useState<number | null>(null);
+  const [coachAttempt, setCoachAttempt] = useState(0);
+  const [assigned, setAssigned] = useState<{ id: number; plan: AssignedWorkout | null; denied: boolean } | null>(null);
+  useEffect(() => {
+    if (coachPlanId === null) return;
+    const controller = new AbortController();
+    void fetch("/api/community/me", { cache: "no-store", signal: controller.signal }).then(async (response) => {
+      const data: unknown = await response.json().catch(() => null);
+      if (controller.signal.aborted) return;
+      setAssigned({ id: coachPlanId, plan: response.ok ? coachWorkoutFromOverview(data, coachPlanId) : null, denied: response.status === 401 });
+    }).catch(() => {
+      if (!controller.signal.aborted) setAssigned({ id: coachPlanId, plan: null, denied: false });
+    });
+    return () => controller.abort();
+  }, [coachPlanId, coachAttempt]);
   const isRoutineMode = searchParams.get("routine") === "1";
   const rawGoal = searchParams.get("goal");
   const rawFocus = searchParams.get("focus");
@@ -75,6 +94,46 @@ function WorkoutContent() {
 
     return () => controller.abort();
   }, [isRoutineMode, validGoal, validFocus, requestKey]);
+
+  if (coachParam !== null) {
+    if (coachPlanId !== null && assigned?.id !== coachPlanId) return (
+      <main id="main-content" tabIndex={-1} className="min-h-[100dvh] grid place-items-center p-6">
+        <LoadingSpinner label="Loading coach plan…" showLabel />
+      </main>
+    );
+    if (coachPlanId === null || !assigned?.plan) return (
+      <main id="main-content" tabIndex={-1} className="min-h-[100dvh] grid place-items-center p-6">
+        <Card variant="default" padding="lg" className="max-w-xl w-full space-y-4">
+          <SectionLabel>Coach plans</SectionLabel>
+          <h1 className="text-2xl font-bold">Can’t open this workout</h1>
+          <p role="alert" className="text-text-muted">Only the trainee assigned an available plan can start it.</p>
+          <div className="flex flex-wrap gap-3">
+            {assigned?.denied && <Button href="/login?next=%2Fcoach">Sign in</Button>}
+            {!assigned?.denied && coachPlanId !== null && <Button onClick={() => { setAssigned(null); setCoachAttempt(n => n + 1); }}>Retry</Button>}
+            <Button href="/coach" variant="secondary">Back to Coach</Button>
+          </div>
+        </Card>
+      </main>
+    );
+    const { plan } = assigned;
+    const first = plan.queue.find((item) => item.exercise === searchParams.get("exercise"))?.exercise ?? plan.queue[0].exercise;
+    if (coachConsent !== coachPlanId) return (
+      <main id="main-content" tabIndex={-1} className="min-h-[100dvh] grid place-items-center p-6">
+        <Card variant="default" padding="lg" className="max-w-xl w-full space-y-5">
+          <SectionLabel>Your coach’s plan</SectionLabel>
+          <h1 className="text-3xl font-bold">{plan.title}</h1>
+          <ul className="divide-y divide-border-subtle" aria-label="Assigned exercises">
+            {plan.queue.map((item) => <li key={item.exercise} className="flex flex-wrap justify-between gap-2 py-2"><span>{getExerciseDisplayName(item.exercise)}</span><span className="text-text-muted">{item.targetSets} sets × {item.targetReps} reps</span></li>)}
+          </ul>
+          <p className="text-sm text-text-muted">Your camera stays off until you start. Your coach only sees the check-ins you choose to share, never your video.</p>
+          <div className="flex flex-wrap gap-3"><Button onClick={() => setCoachConsent(coachPlanId)}>Start camera</Button><Button href="/coach" variant="secondary">Back to Coach</Button></div>
+        </Card>
+      </main>
+    );
+    return <WorkoutScreen key={`coach-${coachPlanId}`} mode="routine" exerciseKey={first}
+      guidedSetup={first === "squat"} routineQueue={plan.queue} coachPlanId={coachPlanId}
+      onBack={() => { void transitionPush("/coach"); }} />;
+  }
 
   if (isRoutineMode) {
     if (routineLoading) {

@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from app.config import get_settings
 from app.db.database import create_db_engine, normalize_database_url
 # Import models to register them on SQLModel.metadata
-from app.db import models  # noqa: F401
+from app.db import community_models, gear_models, models  # noqa: F401
 
 config = context.config
 

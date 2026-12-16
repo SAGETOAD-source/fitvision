@@ -24,7 +24,7 @@ from app.exceptions import register_exception_handlers
 from app.logging_config import configure_logging, get_logger
 from app.middleware import RequestContextMiddleware
 from app.rate_limit import limiter
-from app.routers import auth, exercises, health, predict, profile, routines, sessions, stats, workouts
+from app.routers import auth, community, exercises, gear, health, predict, profile, routines, sessions, stats, workouts
 from app.services.model_registry import model_registry
 from app.services.session_manager import init_session_manager
 
@@ -144,6 +144,9 @@ def create_app() -> FastAPI:
     app.include_router(routines.router,  prefix="/v1")         # /v1/routines
     app.include_router(workouts.router,  prefix="/v1")         # /v1/workouts
     app.include_router(stats.router,     prefix="/v1")         # /v1/stats
+
+    app.include_router(community.router, prefix="/v1")
+    app.include_router(gear.router, prefix="/v1")
 
     return app
 

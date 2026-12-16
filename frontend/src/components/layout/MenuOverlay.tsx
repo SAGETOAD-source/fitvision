@@ -14,6 +14,8 @@ export interface MenuOverlayProps {
 
 const OVERLAY_LINKS = [
   { label: "Routines", href: "/routines" },
+  { label: "Coach", href: "/coach" },
+  { label: "Gear", href: "/gear" },
   { label: "Home", href: "/#experience" },
   { label: "How it works", href: "/#workflow" },
   { label: "Exercises", href: "/#exercises" },

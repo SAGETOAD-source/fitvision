@@ -28,6 +28,8 @@ export default function LandingFooter() {
             <Link className={linkStyle} href="/#privacy">Privacy</Link>
             <Link className={linkStyle} href="/#exercises">Exercises</Link>
             <Link className={linkStyle} href="/motion-lab">Motion Lab</Link>
+            <Link className={linkStyle} href="/coach">Coach</Link>
+            <Link className={linkStyle} href="/gear">Gear</Link>
             <Link className={linkStyle} href="/#habit-loop">Build a routine</Link>
             <Link className={linkStyle} href={user ? "/dashboard" : "/login"} data-testid="footer-account-slot">
               My account

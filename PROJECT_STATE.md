@@ -8,6 +8,10 @@
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
 
+### Coach workspace and gear · review draft (2026-12-17)
+
+The coach workspace adds invite-only pairing, assigned workouts, weekly progress, explicit check-ins and paired text chat. Gear adds an account-bound seller catalogue and external merchant handoff. No payment, physical-device assessment, public moderation rollout or production migration/deployment is implied. See [design and release gates](design/COACH-AND-GEAR.md).
+
 ### Live First Rep · separate review candidate (2026-12-16)
 
 - The guided squat path now checks the frame after permission and waits for **Start set** before counting or timing. Squat tracking drops the unfinished cycle if tracking is interrupted; completed reps are kept. Other exercises do not use squat's standing gate.

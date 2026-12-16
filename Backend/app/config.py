@@ -12,6 +12,7 @@ no code branches on "are we in prod."
 """
 
 from functools import lru_cache
+import re
 from typing import List
 
 from pydantic import Field
@@ -63,6 +64,27 @@ class Settings(BaseSettings):
     rate_limit_auth: str = Field(default="5/minute")  # /signup and /login, per client IP
     trusted_proxy_count: int = Field(default=0)  # 0 = ignore X-Forwarded-For; 1 = behind single proxy (Render/Railway)
     bff_proxy_secret: str = Field(default="")  # shared server-to-server secret from Vercel BFF; empty disables BFF client IP header
+
+    # --- Gear marketplace ---
+    gear_moderator_user_ids: str = Field(default="")
+    gear_open_seller_enrollment: str = Field(default="")
+
+    @property
+    def gear_moderator_ids(self) -> frozenset[int]:
+        if not self.gear_moderator_user_ids.strip():
+            return frozenset()
+        parts = [part.strip() for part in self.gear_moderator_user_ids.split(",")]
+        # An invalid token closes the entire allowlist; partial grants are ambiguous.
+        if len(parts) > 128 or any(not re.fullmatch(r"[1-9][0-9]{0,9}", part) for part in parts):
+            return frozenset()
+        ids = frozenset(int(part) for part in parts)
+        return ids if max(ids) <= 2147483647 else frozenset()
+
+    @property
+    def gear_seller_enrollment_open(self) -> bool:
+        if self.environment.strip().lower() != "production":
+            return True
+        return self.gear_open_seller_enrollment.strip() == "true" and bool(self.gear_moderator_ids)
 
     # --- Logging ---
     log_level: str = Field(default="INFO")

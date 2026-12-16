@@ -9,6 +9,9 @@ const VALID_ID = "[1-9][0-9]{0,9}";
 const relationship = new RegExp(`^relationships/${VALID_ID}$`);
 const messages = new RegExp(`^relationships/${VALID_ID}/messages$`);
 const listing = new RegExp(`^seller/listings/${VALID_ID}$`);
+const buyerReport = new RegExp(`^listings/${VALID_ID}/reports$`);
+const resolveReport = new RegExp(`^moderation/reports/${VALID_ID}/resolve$`);
+const restoreListing = new RegExp(`^moderation/listings/${VALID_ID}/restore$`);
 const MAX_BYTES = 12 * 1024;
 
 export function allowedFeatureRoute(feature: Feature, path: string[], method: string): boolean {
@@ -19,8 +22,9 @@ export function allowedFeatureRoute(feature: Feature, path: string[], method: st
     if (method === "POST") return ["coach/enable", "coach/invites", "coach/accept", "plans", "checkins"].includes(route) || messages.test(route);
     return method === "DELETE" && relationship.test(route);
   }
-  if (method === "GET") return route === "" || route === "seller";
-  if (method === "POST") return route === "seller" || route === "seller/listings";
+  if (method === "GET") return route === "" || route === "seller" || route === "moderation";
+  if (method === "POST") return route === "seller" || route === "seller/listings"
+    || buyerReport.test(route) || resolveReport.test(route) || restoreListing.test(route);
   return (method === "PATCH" || method === "DELETE") && listing.test(route);
 }
 
@@ -73,16 +77,17 @@ export async function proxyCommunityFeature(request: NextRequest, feature: Featu
   }
 
   let search = "";
-  if (method === "GET" && (publicList || (feature === "community" && messages.test(path.join("/"))))) {
+  const staffQueue = feature === "gear" && path.length === 1 && path[0] === "moderation";
+  if (method === "GET" && (publicList || staffQueue || (feature === "community" && messages.test(path.join("/"))))) {
     const params = new URLSearchParams();
     const incoming = request.nextUrl.searchParams;
-    const keys = publicList ? ["category", "limit", "offset"] : ["limit", "before_id"];
+    const keys = publicList ? ["category", "limit", "offset"] : staffQueue ? ["limit", "offset", "status"] : ["limit", "before_id"];
     for (const key of keys) {
       const values = incoming.getAll(key);
       if (values.length > 1) return noStoreJson({ detail: "Duplicate query parameter." }, 422);
       const value = values[0];
       if (value === undefined) continue;
-      if (!(key === "category" ? /^(weights|bands|mats|accessories|other)$/.test(value) : /^\d{1,10}$/.test(value)))
+      if (!(key === "category" ? /^(weights|bands|mats|accessories|other)$/.test(value) : key === "status" ? /^(pending|dismissed|hidden)$/.test(value) : /^\d{1,10}$/.test(value)))
         return noStoreJson({ detail: "Invalid query parameter." }, 422);
       params.set(key, value);
     }

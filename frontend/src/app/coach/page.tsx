@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import React, { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
 
@@ -88,6 +88,7 @@ function CoachWorkspace({ ownerId }: { ownerId: number }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [selectedId, select] = useState<number>();
+  const [closedPairings, setClosedPairings] = useState(() => new Set<number>());
   const [code, setCode] = useState("");
   const [revoke, setRevoke] = useState(false);
   const [draft, setDraft] = useState<Draft>();
@@ -96,6 +97,15 @@ function CoachWorkspace({ ownerId }: { ownerId: number }) {
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
   const consumed = useRef(false);
+  const closeUnavailablePairing = useCallback((id: number) => {
+    // A chat denial invalidates this pairing's cached workspace data as well.
+    // Keep the denial scoped to this account, even if an older request completes later.
+    setClosedPairings(current => current.has(id) ? current : new Set(current).add(id));
+    setDraft(current => current?.relationship_id === id ? undefined : current);
+    setReceiptIndex(undefined);
+    setRevoke(false);
+    setNotice("This pairing is no longer available.");
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     void api<Workspace>("/me", { signal: controller.signal }).then(fresh => {
@@ -157,7 +167,8 @@ function CoachWorkspace({ ownerId }: { ownerId: number }) {
   if (expired) return <SignIn />;
   if (!data) return problem ? <Card title="Workspace unavailable"><p role="alert">{problem}</p>
     <button className={button} type="button" onClick={() => { setProblem(""); setRetry(value => value + 1); }}>Try again</button></Card> : <p role="status">Opening your workspace…</p>;
-  const partner = data.relationships.find(item => item.id === selectedId) ?? data.relationships[0];
+  const activePairings = data.relationships.filter(item => !closedPairings.has(item.id));
+  const partner = activePairings.find(item => item.id === selectedId) ?? activePairings[0];
   const plans = data.plans.filter(plan => plan.relationship_id === partner?.id).sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date));
   const [from, to] = currentWeek();
   const weekly = plans.filter(plan => plan.scheduled_date >= from && plan.scheduled_date < to);
@@ -201,7 +212,7 @@ function CoachWorkspace({ ownerId }: { ownerId: number }) {
         <Card title="Your pairings">
           {!partner ? <p className={subtle}>No active pairings yet. Make an invite code or accept one from your coach.</p> : <>
             <Field title="Active pairing"><select name="relationship_id" className={input} value={partner.id} onChange={e => changePartner(Number(e.target.value))}>
-              {data.relationships.map(item => <option key={item.id} value={item.id} className="text-black">{item.display_name} · {item.role === "coach" ? "your trainee" : "your coach"}</option>)}
+              {activePairings.map(item => <option key={item.id} value={item.id} className="text-black">{item.display_name} · {item.role === "coach" ? "your trainee" : "your coach"}</option>)}
             </select></Field>
             {!revoke ? <button className={button} type="button" onClick={() => setRevoke(true)}>End pairing</button> : <div className="space-y-2">
               <p className={subtle}>End pairing with {partner.display_name}? You will no longer be able to use this shared workspace.</p>
@@ -277,7 +288,7 @@ function CoachWorkspace({ ownerId }: { ownerId: number }) {
               </li>)}
             </ul>
           </Card>
-          <Chat key={partner.id} partner={partner} onExpired={() => setExpired(true)} />
+          <Chat key={partner.id} partner={partner} onExpired={() => setExpired(true)} onUnavailable={closeUnavailablePairing} />
         </>}
       </div>
     </div>
@@ -361,7 +372,11 @@ function CheckinForm({ busy, partner, plans, draft, preview, send }: {
   </form>;
 }
 
-function Chat({ partner, onExpired }: { partner: Partner; onExpired: () => void }) {
+function Chat({ partner, onExpired, onUnavailable }: {
+  partner: Partner;
+  onExpired: () => void;
+  onUnavailable: (id: number) => void;
+}) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [problem, setProblem] = useState("");
   const [text, setText] = useState("");
@@ -386,14 +401,14 @@ function Chat({ partner, onExpired }: { partner: Partner; onExpired: () => void 
       } catch (error) {
         if (controller.signal.aborted || id !== requestId.current) return;
         if (error instanceof RequestError && error.status === 401) expired.current();
-        else if (error instanceof RequestError && error.status === 403) { setMessages(null); setProblem("This pairing may no longer be active."); }
+        else if (error instanceof RequestError && (error.status === 404 || error.status === 403)) onUnavailable(partner.id);
         else setProblem("Messages could not refresh.");
       }
     }
     void read();
     const timer = window.setInterval(() => { if (!document.hidden && !sendingRef.current) void read(); }, 15000);
     return () => { pending?.abort(); window.clearInterval(timer); };
-  }, [path, refresh]);
+  }, [path, partner.id, refresh, onUnavailable]);
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const clean = text.trim();
@@ -408,6 +423,7 @@ function Chat({ partner, onExpired }: { partner: Partner; onExpired: () => void 
       setRefresh(value => value + 1);
     } catch (error) {
       if (error instanceof RequestError && error.status === 401) expired.current();
+      else if (error instanceof RequestError && error.status === 404) onUnavailable(partner.id);
       else setProblem("Could not confirm your message. Refresh before sending it again.");
     } finally { sendingRef.current = false; setSending(false); }
   }

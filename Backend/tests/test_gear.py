@@ -70,7 +70,7 @@ def test_public_empty_and_authentication(marketplace):
         assert marketplace.request(method, ROOT + path, json=content).status_code == 401
     nonseller = signup(marketplace, "regular")
     assert marketplace.get(ROOT + "/seller", headers=nonseller).json() == {
-        "enabled": False, "display_name": None, "listings": [],
+        "enabled": False, "enrollment_open": True, "display_name": None, "listings": [],
     }
     assert marketplace.post(ROOT + "/seller/listings", headers=nonseller, json=SAMPLE).status_code == 403
 

@@ -3,10 +3,20 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-12-15 | **Session #:** 46
-**Updated by:** Codex (GPT-6) on feat/scroll-header
+**Last updated:** 2026-12-17 | **Session #:** 47
+**Updated by:** Codex + Astra, FitVision pilot draft #14
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
+
+### FitVision pilot verification · draft (2026-12-17)
+
+- Revocation now closes a cached coach workspace pairing when the chat API rejects access. Existing messages, plans and the composer disappear, and a temporary server error still permits recovery. A canceled tracked check-in remains available when a separate manual check-in is sent.
+- Draft verification: 265 frontend tests, 182 backend tests (including disposable PostgreSQL), lint and a production-mode build passed. A phone-width browser cleared revoked messages on both refresh and send; the isolated gear report/hold/restore and closed-enrollment pilot checks passed.
+- Pending release gate: test the assigned squat on a real phone in a private preview before a user pilot. A simulated camera stream does not verify physical hardware, permissions, framing or field accuracy. Keep seller enrollment closed and do not change production or invite users from this draft.
+
+### Gear safety review · draft (2026-12-17)
+
+The gear draft adds buyer reports, an explicitly allowlisted moderator queue, independent listing holds and resolution history. No moderator was granted access and no seller signup, merchant contact or deployment was authorized. See [moderation workflow and rollout checks](design/GEAR-MODERATION.md).
 
 ### Coach workspace and gear · review draft (2026-12-17)
 
@@ -529,8 +539,10 @@ Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new N
 | 42 | 2026-12-14 | Codex | Added five approved WebP exercise photos and responsive image sizing. Checked 11 widths. Build, lint, TypeScript and 209 frontend tests passed. Backend before and after 123 passed, 1 skipped, 86 warnings. | frontend/src/app/globals.css, frontend/src/components/landing/ExercisesSection.tsx, frontend/tests/landing_page.test.ts, PROJECT_STATE.md, frontend/public/images/editorial/exercise-pushup.webp, frontend/public/images/editorial/exercise-situp.webp, frontend/public/images/editorial/exercise-pullup.webp, frontend/public/images/editorial/exercise-jumpingjack.webp, frontend/public/images/editorial/exercise-latpulldown.webp |
 | 43 | 2026-12-14 | Codex | Local pose assets, retry deduplication, database readiness, login and headers, deployment checks and signed-in browser verification. No commit or deployment. | See session 43 file list in section 4. |
 
+| 47 | 2026-12-17 | Codex + Astra | Hid stale private data after a coach pairing ends; added regressions for revoked read/write, retry and a canceled tracked receipt. No production changes. | frontend/src/app/coach/page.tsx, frontend/tests/coach_page.test.tsx, PROJECT_STATE.md |
+
 ---
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. User approved checked consolidation into main via PR #8. Check its GitHub merge result and main SHA before further work. Preserve feat/scroll-header and release/fitvision-20261214 because explicit deployments refer to them. Vercel and Render remain on their already tested releases. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. Use relevant skills for every task. No further main changes, deployments or database changes are implied by this review. Remaining product work includes real-phone camera testing, real-movement accuracy, cold-start performance and user review. Never print credentials.
+Continue from the exact head of draft PR #14 in an isolated checkout. Rehearse coach pairing, assigned squat, explicit check-in and closed seller enrollment with dummy accounts and a disposable database. On a real phone, confirm the count stays at one across a mid-rep step-out and upright re-entry, then reaches two after a clean rep. Production, seller enrollment and invitations are outside this draft. Preserve unrelated local changes and never print credentials.

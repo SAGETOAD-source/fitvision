@@ -26,10 +26,12 @@ export interface Listing extends ListingInput {
 
 export interface SellerListing extends Listing {
   active: boolean;
+  moderation_held?: boolean;
 }
 
 export interface Seller {
   enabled: boolean;
+  enrollment_open?: boolean;
   display_name: string | null;
   listings: SellerListing[];
 }
@@ -58,3 +60,12 @@ export function checkoutDestination(href: string): URL | null {
 export function formatPrice(minor: number, currency: Currency) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(minor / 100);
 }
+
+export const REPORT_REASONS = {
+  unsafe_link: "Unsafe or suspicious link",
+  misleading: "Misleading listing",
+  counterfeit: "Suspected counterfeit",
+  other: "Other",
+} as const;
+
+export type ReportReason = keyof typeof REPORT_REASONS;

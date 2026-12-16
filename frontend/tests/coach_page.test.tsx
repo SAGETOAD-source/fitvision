@@ -101,4 +101,62 @@ describe("private coach workspace", () => {
     await waitFor(() => expect(sent("/plans")).toHaveLength(1));
     expect(JSON.parse(sent("/plans")[0][1].body)).toEqual({ relationship_id: 3, title: "Practice", scheduled_date: "2026-12-17", exercises: [{ exercise: "squat", sets: 3, reps: 10 }] });
   });
+  it("does not consume a tracked receipt when a canceled preview is followed by a manual check-in", async () => {
+    const tracked = [{ ownerId: 1, planId: 7, exercise: "squat", reps: 9 }];
+    window.sessionStorage.setItem("fitvision.coach-checkins", JSON.stringify(tracked));
+    render(<CoachPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Preview Squat · 9 reps" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel preview" }));
+    fireEvent.change(screen.getByLabelText("Reps completed"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview manual check-in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send check-in" }));
+    await waitFor(() => expect(sent("/checkins")).toHaveLength(1));
+    expect(JSON.parse(sent("/checkins")[0][1].body).source).toBe("manual");
+    await screen.findByText("Check-in sent.");
+    expect(screen.getByRole("button", { name: "Preview Squat · 9 reps" })).toBeInTheDocument();
+    expect(JSON.parse(window.sessionStorage.getItem("fitvision.coach-checkins") ?? "[]")).toEqual(tracked);
+  });
+
+  it.each(["refresh", "send"])("removes cached data and composer if a chat %s confirms revocation", async action => {
+    let revoked = false;
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path.endsWith("/me")) return json(snapshot);
+      if (path.endsWith("/messages")) return revoked
+        ? new Response(JSON.stringify({ detail: "Active relationship not found" }), { status: 404 })
+        : json({ messages: [{ id: 8, mine: false, text: "Private training note", created_at: "2026-12-17T12:00:00Z" }] });
+      return json({});
+    });
+    render(<CoachPage />);
+    await screen.findByText("Private training note");
+    if (action === "send") fireEvent.change(screen.getByLabelText("Message"), { target: { value: "A new message" } });
+    revoked = true;
+    fireEvent.click(screen.getByRole("button", { name: action === "send" ? "Send message" : "Refresh messages" }));
+    await waitFor(() => expect(screen.queryByText("Private training note")).not.toBeInTheDocument());
+    expect(screen.queryByLabelText("Message")).not.toBeInTheDocument();
+    expect(screen.queryByText(/First session/)).not.toBeInTheDocument();
+    expect(screen.getByText("This pairing is no longer available.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh workspace" }));
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([path]) => path.endsWith("/me"))).toHaveLength(2));
+    expect(screen.queryByText("Private training note")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Message")).not.toBeInTheDocument();
+  });
+
+  it("does not treat a temporary message failure as a revoked pairing", async () => {
+    let unavailable = false;
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path.endsWith("/me")) return json(snapshot);
+      if (path.endsWith("/messages")) return unavailable
+        ? new Response(null, { status: 503 })
+        : json({ messages: [{ id: 8, mine: false, text: "Existing message", created_at: "2026-12-17T12:00:00Z" }] });
+      return json({});
+    });
+    render(<CoachPage />);
+    await screen.findByText("Existing message");
+    unavailable = true;
+    fireEvent.click(screen.getByRole("button", { name: "Refresh messages" }));
+    await screen.findByText("Messages could not refresh.");
+    expect(screen.getByLabelText("Message")).toBeInTheDocument();
+    expect(screen.getByText("Existing message")).toBeInTheDocument();
+  });
+
 });

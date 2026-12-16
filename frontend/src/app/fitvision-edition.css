@@ -74,6 +74,8 @@
 .fv-home > header [class*="text-white/"] { color: var(--home-muted); }
 .fv-home > header .text-accent,
 .fv-home > footer .text-accent { color: var(--home-signal); }
+/* Match the named navigation specificity in globals so Day labels stay legible. */
+#top.fv-home > header [aria-label="Main Navigation"] { color: var(--home-muted); }
 .fv-home > header [aria-label="Open navigation menu"] {
   color: var(--home-text);
   background: var(--home-card);
@@ -180,15 +182,17 @@
 
 .fv-editorial .fv-field-edition {
   color: var(--home-muted);
-  margin-bottom: clamp(1.15rem, 2.35vw, 1.8rem);
-  letter-spacing: 0.16em;
+  margin-bottom: clamp(0.9rem, 1.9vw, 1.45rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   line-height: 1.5;
 }
 
-.fv-editorial .fv-field-edition span {
-  color: var(--home-signal);
-  border-color: var(--home-rule);
-  border-radius: 0;
+.fv-editorial .fv-field-edition::before {
+  content: "";
+  width: 1.2rem;
+  height: 1px;
+  background: var(--home-signal);
 }
 
 .fv-editorial .fv-field h1 {
@@ -248,8 +252,8 @@
 .fv-editorial .fv-field-start {
   justify-content: space-between;
   width: fit-content;
-  gap: 2.25rem;
-  min-height: 3.25rem;
+  gap: 1.6rem;
+  min-height: 3.1rem;
   padding-inline: 1rem;
   border-radius: 0.14rem;
   background: var(--home-button);
@@ -272,7 +276,6 @@
   min-width: 0;
   scroll-margin-top: 5rem;
   justify-self: end;
-  padding: 0.65rem;
   background: var(--proof-panel);
   border: 1px solid var(--proof-rule);
   border-radius: 0.24rem;
@@ -280,35 +283,25 @@
   color-scheme: dark;
 }
 
-.fv-editorial .fv-field-record-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  padding: 0.45rem 0.18rem 0.75rem;
-  color: var(--proof-muted);
-  font: 650 0.67rem/1.4 ui-monospace, monospace;
-  letter-spacing: 0.105em;
-  text-transform: uppercase;
-}
-
-.fv-editorial .fv-field-record-header strong {
-  color: var(--proof-text);
-}
-
 .fv-editorial .fv-field-record .fv-field-proof {
   max-width: none;
   width: 100%;
-  border-color: var(--proof-rule);
-  border-radius: 0.12rem;
+  border: 0;
+  border-radius: 0.18rem 0.18rem 0 0;
   background: var(--proof-floor);
   color: var(--proof-text);
   box-shadow: none;
 }
 
 .fv-editorial .fv-field-proof-head {
-  background: var(--proof-raised);
+  padding-block: 0.65rem;
+  background: var(--proof-panel);
+}
+
+.fv-editorial .fv-field-proof-mode {
+  font-size: 0.67rem;
+  letter-spacing: 0.035em;
+  text-transform: none;
 }
 
 .fv-editorial .fv-field-proof-mode,
@@ -334,9 +327,23 @@
 }
 
 .fv-editorial .fv-field-record details {
-  margin-top: 0.55rem;
-  border-radius: 0.12rem;
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0 0 0.18rem 0.18rem;
   border-color: var(--proof-rule);
+}
+
+.fv-editorial .fv-field-record summary {
+  min-height: 3.75rem;
+  padding-block: 0.65rem;
+}
+
+.fv-editorial .fv-field-record summary strong {
+  font-size: clamp(0.9rem, 2vw, 1.04rem);
+}
+
+.fv-editorial .fv-field-record summary:focus-visible {
+  outline-offset: -3px;
 }
 
 .fv-editorial .fv-privacy {
@@ -490,8 +497,8 @@
   .fv-editorial .fv-field-inner {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 1.8rem;
-    padding-block: 2.4rem 2.7rem;
+    gap: 1.35rem;
+    padding-block: 1.75rem 2.25rem;
   }
   .fv-editorial .fv-field h1 {
     font-size: clamp(3.25rem, 13.15vw, 5.1rem);
@@ -500,7 +507,7 @@
     justify-self: start;
   }
   .fv-editorial .fv-field-edition {
-    margin-bottom: 1.18rem;
+    margin-bottom: 0.78rem;
   }
 }
 
@@ -508,12 +515,13 @@
   .fv-editorial .fv-field-actions .fv-field-start {
     gap: 0.8rem;
   }
-  .fv-editorial .fv-field-record {
-    padding: 0.43rem;
+  .fv-editorial .fv-field-proof-head {
+    gap: 0.35rem;
+    padding-inline: 0.6rem;
+    font-size: 0.8rem;
   }
-  .fv-editorial .fv-field-record-header {
-    font-size: 0.58rem;
-    letter-spacing: 0.055em;
+  .fv-editorial .fv-field-proof-mode {
+    font-size: 0.61rem;
   }
 }
 

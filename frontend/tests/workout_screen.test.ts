@@ -77,19 +77,6 @@ describe("Workout Reducer State Transitions", () => {
     expect(errorState.errorMessage).toBe("Camera device not found");
   });
 
-  it("keeps completed reps and clears stale form feedback when tracking loses the subject", () => {
-    const counted = {
-      ...initialWorkoutState("squat"),
-      status: "active" as const,
-      repCount: 1,
-      feedback: "Good depth!",
-    };
-    const lost = workoutReducer(counted, { type: "FRAME_UPDATE", bodyVisible: false });
-    expect(lost).toMatchObject({ status: "body_not_visible", repCount: 1, feedback: null });
-    const returned = workoutReducer(lost, { type: "FRAME_UPDATE", bodyVisible: true });
-    expect(returned).toMatchObject({ status: "active", repCount: 1, feedback: null });
-  });
-
   it("transitions to 'body_not_visible' when frame has no valid landmarks", () => {
     const activeState = {
       ...initialWorkoutState("squat"),

@@ -35,7 +35,10 @@ describe('Landing Page: HeroSection', () => {
     expect(hero.querySelector('#squat-recording')).not.toBeNull();
     expect(hero.querySelector('video, source')).toBeNull();
     expect(hero.innerHTML).not.toContain('first-rep-demo.mp4');
-    expect(hero.querySelector('figcaption')).toHaveTextContent(/Recorded tracking replay.*Camera is off/i);
+    expect(hero.querySelector('figure header')).toHaveTextContent(/Recorded demo.*Camera off/i);
+    expect(hero.querySelector('figcaption')).toHaveTextContent(/tracked pose landmarks/i);
+    expect(hero.querySelectorAll('[id="squat-replay-status"]')).toHaveLength(1);
+    expect(hero.querySelector('button[aria-controls="squat-recording"]')).toHaveAttribute('aria-describedby', 'squat-replay-status');
     expect(hero.querySelector('figcaption a')).toHaveAttribute('href', '/images/editorial/first-rep-demo-credit.txt');
     expect(hero.querySelector('[aria-current="step"]')).toHaveTextContent('Rep counted');
     const record = hero.querySelector('[aria-label="Camera tracking field test"]');

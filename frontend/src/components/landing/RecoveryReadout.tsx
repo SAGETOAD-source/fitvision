@@ -35,7 +35,7 @@ export default function RecoveryReadout() {
           <summary className={styles.summary}>
             <span>
               <strong id={id + "-heading"}>What if you step out of frame?</strong>
-              <small>02 / Recovery · A separate browser test with simulated tracking loss.</small>
+              <small>A separate browser test with simulated tracking loss.</small>
             </span>
             <span className={styles.marker} aria-hidden="true">+</span>
           </summary>

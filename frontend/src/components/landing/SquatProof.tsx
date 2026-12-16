@@ -17,6 +17,7 @@ export default function SquatProof() {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [beat, setBeat] = useState(2);
+  const monitor = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -41,6 +42,26 @@ export default function SquatProof() {
       active?.focus();
       void active?.play().catch(() => { /* Native controls remain available. */ });
     }
+  }, [playing, failed]);
+
+  useEffect(() => {
+    const active = video.current;
+    const panel = monitor.current;
+    if (!playing || !active || !panel) return;
+
+    // Replay starts only from an explicit control. Returning never resumes it.
+    const pauseWhenHidden = () => {
+      if (document.hidden) active.pause();
+    };
+    document.addEventListener("visibilitychange", pauseWhenHidden);
+    const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
+      if (entries.some(entry => entry.target === panel && !entry.isIntersecting)) active.pause();
+    }) : null;
+    observer?.observe(panel);
+    return () => {
+      document.removeEventListener("visibilitychange", pauseWhenHidden);
+      observer?.disconnect();
+    };
   }, [playing, failed]);
 
   function open() {
@@ -78,13 +99,13 @@ export default function SquatProof() {
     <figure className="fv-field-proof" aria-labelledby="fv-field-proof-title">
       <header className="fv-field-proof-head">
         <span id="fv-field-proof-title">One squat, tracked</span>
-        <span className="fv-field-proof-mode">REPLAY / 01</span>
+        <span className="fv-field-proof-mode" id="squat-replay-status">Recorded demo <span aria-hidden="true">·</span> Camera off</span>
       </header>
-      <div className="fv-field-monitor" id="squat-recording">
+      <div ref={monitor} className="fv-field-monitor" id="squat-recording">
         {!playing ? (
           <>
             <Image src="/images/editorial/first-rep-poster.webp" alt="Recorded squat landmarks and the result: one rep counted." width={800} height={520} sizes="(max-width: 860px) 94vw, 620px" preload />
-            <button ref={trigger} type="button" onClick={open} className="fv-field-play" aria-controls="squat-recording">
+            <button ref={trigger} type="button" onClick={open} className="fv-field-play" aria-controls="squat-recording" aria-describedby="squat-replay-status">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="m5 2 9 6-9 6z" /></svg>
               Watch one rep
             </button>
@@ -125,7 +146,7 @@ export default function SquatProof() {
         ))}
       </ol>
       <figcaption className="fv-field-proof-caption">
-        <span>Recorded tracking replay. Camera is off.</span>
+        <span>Tracked pose landmarks from a recorded squat.</span>
         <a href="/images/editorial/first-rep-demo-credit.txt">How it’s measured</a>
       </figcaption>
     </figure>

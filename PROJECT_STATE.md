@@ -8,6 +8,12 @@
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
 
+### Landing-only public release candidate · 2026-12-17
+
+- The homepage leads with FitVision's own recorded squat, labeled as a demo with the camera off. The real workout still starts from the same explicit permission screen, without an account requirement.
+- Day and Night themes follow the device until a choice is saved. Playback pauses when the player leaves the viewport or the tab is hidden; it never resumes automatically. The timing and recorded media remain unchanged.
+- This release retains the production workout source, backend and database contract. Coach, chat, gear and the revised live camera flow stay on separate draft branches until a private phone pilot.
+
 ### Field Test 01 · homepage review candidate (2026-12-16)
 
 - Production homepage remains on `25c5a141`; this candidate is an isolated follow-up to draft PR #10 (`eae7d5c`). Do not deploy without separate approval.

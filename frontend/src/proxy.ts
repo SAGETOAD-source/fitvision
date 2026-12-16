@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { landingThemeBoot } from "@/components/landing/landingThemePreference";
 import { safeReturnPath } from "@/lib/auth_contracts";
 import {
   SESSION_COOKIE,
@@ -11,6 +13,9 @@ export const config = {
   matcher: ["/((?!api/|_next/|images/|vision/|models/|exercises_snapshot.json|favicon.ico).*)"],
 };
 
+// Allow only this exact, fixed bootstrap on the homepage; all other inline scripts still need their nonce.
+const landingThemeHash = ` 'sha256-${createHash("sha256").update(landingThemeBoot).digest("base64")}'`;
+
 const protectedPage = /^\/(onboarding|dashboard|history|profile)(?:\/|$)/;
 
 function renderPage(request: NextRequest) {
@@ -22,7 +27,7 @@ function renderPage(request: NextRequest) {
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`,
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${request.nextUrl.pathname === "/" ? landingThemeHash : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",

@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/Button";
+import Link from "next/link";
 
 const TRAINING_OPTIONS = [
   {
@@ -32,15 +32,16 @@ export default function ReturnLoopSection() {
       data-testid="return-loop-section"
       className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-16 sm:py-24 scroll-mt-28"
     >
+      <p className="fv-field-index">04 / Next session</p>
       <h2 id="routine-heading" className="font-display text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight fv-text-balance">
         Build a routine
       </h2>
-      <div className="grid lg:grid-cols-3 gap-8 lg:gap-12 mt-8 sm:mt-12">
-        {TRAINING_OPTIONS.map(({ title, description, action, href, variant }) => (
-          <div key={href} className="flex flex-col items-start border-t border-border-subtle pt-6">
-            <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight">{title}</h3>
-            <p className="text-text-muted mt-3 mb-5 max-w-prose">{description}</p>
-            <Button href={href} variant={variant} className="mt-auto">{action}</Button>
+      <div className="fv-field-return-grid">
+        {TRAINING_OPTIONS.map(({ title, description, action, href }) => (
+          <div key={href}>
+            <h3>{title}</h3>
+            <p>{description}</p>
+            <Link href={href}>{action}<span aria-hidden="true">↗</span></Link>
           </div>
         ))}
       </div>

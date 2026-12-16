@@ -32,6 +32,7 @@ export interface WorkoutScreenProps {
   onBack?: () => void;
   slowLoadingTimeoutMs?: number;
   guidedSetup?: boolean;
+  coachPlanId?: number;
 }
 
 /**
@@ -89,6 +90,7 @@ export default function WorkoutScreen({
   onBack,
   slowLoadingTimeoutMs,
   guidedSetup = false,
+  coachPlanId,
 }: WorkoutScreenProps) {
   const { user } = useOptionalAuth();
   const isAuthenticated = Boolean(user);
@@ -101,7 +103,7 @@ export default function WorkoutScreen({
       routineQueue,
       routineGoal,
       routineFocus,
-      deferStart: guidedSetup && exerciseKey === "squat" && mode === "free",
+      deferStart: guidedSetup && exerciseKey === "squat" && (mode === "free" || coachPlanId !== undefined),
     },
     createInitialWorkoutSession
   );
@@ -124,7 +126,7 @@ export default function WorkoutScreen({
     if (prevUrlExerciseRef.current === session.activeExercise) return;
     prevUrlExerciseRef.current = session.activeExercise;
     if (typeof window !== "undefined" && window.history?.replaceState) {
-      const nextUrl = buildWorkoutUrl(
+      const nextUrl = coachPlanId ? `/workout?exercise=${session.activeExercise}&coachPlan=${coachPlanId}` : buildWorkoutUrl(
         session.mode,
         session.activeExercise,
         session.routineGoal,
@@ -133,6 +135,7 @@ export default function WorkoutScreen({
       window.history.replaceState(null, "", nextUrl);
     }
   }, [
+    coachPlanId,
     session.activeExercise,
     session.mode,
     session.routineGoal,
@@ -256,7 +259,9 @@ export default function WorkoutScreen({
       <WorkoutSummary
         session={session}
         isAuthenticated={isAuthenticated}
-        returnPath={currentReturnUrl}
+        returnPath={coachPlanId ? "/coach" : currentReturnUrl}
+        coachPlanId={coachPlanId}
+        receiptOwnerId={user?.id}
         onRetrySave={handleRetrySave}
         onStartExercise={handleSwitchExercise}
         onBack={onBack}
@@ -339,7 +344,7 @@ export default function WorkoutScreen({
         >
           <div className="flex items-center gap-2.5">
             <span className="px-2 py-0.5 bg-brand font-mono text-[10px] font-bold uppercase tracking-widest text-white">
-              Routine
+              {coachPlanId ? "Coach plan" : "Routine"}
             </span>
             <span className="font-mono text-xs sm:text-sm font-bold text-white">
               Exercise {session.routineIndex + 1} of {session.routineQueue.length}, Set{" "}

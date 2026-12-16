@@ -1,6 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { usePageTransition } from "@/components/layout/PageTransition";
+import { CHECKIN_QUEUE_SLOT, CHECKIN_SLOT, workoutCheckinDrafts } from "@/lib/coach_workout";
 import { Button, Card, SectionLabel } from "@/components/ui";
 import {
   formatDurationSeconds,
@@ -17,6 +19,8 @@ export interface WorkoutSummaryProps {
   session: WorkoutSessionState;
   isAuthenticated: boolean;
   returnPath: string;
+  coachPlanId?: number;
+  receiptOwnerId?: number;
   onRetrySave: (segmentId: string) => void;
   onStartExercise: (exercise: ValidExerciseKey) => void;
   onBack?: () => void;
@@ -33,10 +37,28 @@ export function WorkoutSummary({
   session,
   isAuthenticated,
   returnPath,
+  coachPlanId,
+  receiptOwnerId,
   onRetrySave,
   onStartExercise,
   onBack,
 }: WorkoutSummaryProps) {
+  const { transitionPush } = usePageTransition();
+  const [checkinProblem, setCheckinProblem] = useState(false);
+  const checkinDrafts = isAuthenticated && receiptOwnerId != null
+    ? workoutCheckinDrafts(session.segments, coachPlanId ?? null).map(draft => ({ ...draft, ownerId: receiptOwnerId })) : [];
+  function reviewCoachCheckin() {
+    if (!checkinDrafts.length) return;
+    try {
+      sessionStorage.setItem(CHECKIN_QUEUE_SLOT, JSON.stringify(checkinDrafts));
+      sessionStorage.setItem(CHECKIN_SLOT, JSON.stringify(checkinDrafts[0]));
+    } catch {
+      try { sessionStorage.removeItem(CHECKIN_QUEUE_SLOT); sessionStorage.removeItem(CHECKIN_SLOT); } catch { /* storage blocked */ }
+      setCheckinProblem(true);
+      return;
+    }
+    void transitionPush("/coach?draft=1");
+  }
   const totalReps = session.segments.reduce((sum, seg) => sum + seg.reps, 0);
   const totalDuration = formatTotalDuration(session.segments);
   const encodedReturn = encodeURIComponent(returnPath);
@@ -237,6 +259,15 @@ export function WorkoutSummary({
             })}
           </div>
         </div>
+
+        {checkinDrafts.length > 0 && (
+          <Card variant="default" padding="md" className="space-y-3">
+            <h2 className="font-bold text-lg">Coach check-in</h2>
+            <p className="text-sm text-text-muted">Preview the rep counts from this session. Nothing is sent to your coach until you choose to share it.</p>
+            <Button type="button" onClick={reviewCoachCheckin}>Review check-in</Button>
+            {checkinProblem && <p role="alert" className="text-sm text-text-muted">This browser won’t keep the draft. You can still enter a check-in from the Coach page.</p>}
+          </Card>
+        )}
 
         {/* Start Another Exercise Quick Launcher */}
         <Card variant="default" padding="md" className="space-y-4">

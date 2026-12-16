@@ -112,7 +112,7 @@ export function WorkoutExerciseRunner({
             <span className="text-white/40" aria-hidden="true">
               /
             </span>
-            <span className="text-white">{state.confirmedState}</span>
+            <span className="text-white">{state.status === "body_not_visible" ? "OUT OF FRAME" : state.confirmedState}</span>
           </div>
 
           {/* Giant 2-Meter Readable Rep Counter (Unbounded display font) */}

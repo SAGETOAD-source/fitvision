@@ -3,6 +3,7 @@ import { VALID_EXERCISE_KEYS, type ValidExerciseKey } from "@/lib/workout_reduce
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel } from "@/components/ui/SectionLabel";
+import { FocusReveal } from "@/components/ui/FocusReveal";
 
 interface ExerciseCardData {
   name: string;
@@ -74,9 +75,9 @@ export default function ExercisesSection() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-8 sm:mb-12 gap-4">
         <div className="space-y-3">
           <SectionLabel>Exercise library</SectionLabel>
-          <h2 id="exercises-heading" className="font-display text-3xl sm:text-4xl lg:text-5xl text-white font-black uppercase tracking-tight fv-text-balance">
+          <FocusReveal id="exercises-heading" className="font-display text-3xl sm:text-4xl lg:text-5xl text-white font-black uppercase tracking-tight fv-text-balance">
             Pick a movement
-          </h2>
+          </FocusReveal>
         </div>
         <p className="text-text-muted max-w-sm">
           Choose an exercise to start a set. Make sure your camera can see you from head to toe.

@@ -167,22 +167,77 @@
 .fv-editorial .fv-field {
   background: var(--home-page);
   color: var(--home-text);
-  --field-quiet: var(--home-muted);
-  --field-accent: var(--home-signal);
   border-block: 1px solid var(--home-rule);
+  padding-block: clamp(1rem, 2.3vw, 2rem) clamp(1.75rem, 4vw, 3.75rem);
 }
 
+/* The lead, player and evidence share one physical frame. The
+   authored 800px recording is never enlarged beyond native width. */
 .fv-editorial .fv-field-inner {
-  width: var(--edition-width);
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.12fr);
-  gap: clamp(2rem, 6vw, 6rem);
+  width: min(calc(100% - clamp(1.5rem, 4vw, 4rem)), 75rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(68%, 50rem));
+  gap: 0;
+  align-items: start;
+  padding: 0;
+  color: var(--proof-text);
+  background: var(--proof-floor);
+  border: 1px solid var(--proof-rule);
+  border-radius: 0.26rem;
+  color-scheme: dark;
+  --field-quiet: var(--proof-muted);
+  --field-accent: var(--proof-signal);
+}
+
+.fv-editorial .fv-field-bench-label {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  padding-block: clamp(1.65rem, 2.1vw, 2.2rem) clamp(2.5rem, 4vw, 4.15rem);
+  gap: 0.7rem;
+  min-height: 2.4rem;
+  padding-inline: clamp(0.75rem, 2.4vw, 1.5rem);
+  background: var(--proof-panel);
+  border-block-end: 1px solid var(--proof-rule);
+  color: var(--proof-muted);
+  font: 650 0.68rem/1.3 ui-monospace, monospace;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.fv-editorial .fv-field-bench-label b {
+  color: var(--proof-signal);
+  font-weight: inherit;
+}
+
+.fv-editorial .fv-field-copy {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  padding: clamp(1.65rem, 5vw, 4.75rem) clamp(1rem, 3vw, 2.6rem) 2rem;
+}
+
+.fv-editorial .fv-field-rail-note {
+  margin-block-start: auto;
+  padding-block-start: 0.7rem;
+  border-block-start: 1px solid var(--proof-rule);
+  color: var(--proof-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.fv-editorial .fv-field-rail-note span {
+  display: block;
+  margin-block-end: 0.27rem;
+  color: var(--proof-signal);
+  font: 650 0.65rem/1.35 ui-monospace, monospace;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
 }
 
 .fv-editorial .fv-field-edition {
-  color: var(--home-muted);
-  margin-bottom: clamp(0.9rem, 1.9vw, 1.45rem);
+  color: var(--proof-muted);
+  margin-bottom: clamp(0.55rem, 1.1vw, 0.9rem);
+  font-size: 0.67rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   line-height: 1.5;
@@ -192,12 +247,12 @@
   content: "";
   width: 1.2rem;
   height: 1px;
-  background: var(--home-signal);
+  background: var(--proof-signal);
 }
 
 .fv-editorial .fv-field h1 {
   margin-inline-start: -0.055em;
-  font-size: clamp(3.65rem, 7.65vw, 7.1rem);
+  font-size: clamp(2.85rem, 5vw, 4.65rem);
   font-weight: 800;
   line-height: 0.91;
   letter-spacing: -0.096em;
@@ -219,11 +274,13 @@
 }
 
 .fv-editorial .fv-field-lead {
-  max-width: 30ch;
+  max-width: 29ch;
+  margin-block-start: clamp(0.65rem, 1.3vw, 1.05rem);
+  font-size: clamp(0.91rem, 1.13vw, 1rem);
 }
 
 .fv-editorial .fv-field-actions {
-  margin-top: clamp(1.25rem, 3vw, 2rem);
+  margin-top: clamp(0.65rem, 1.7vw, 1.35rem);
 }
 
 .fv-editorial .fv-field-action-row {
@@ -238,7 +295,7 @@
   align-items: center;
   gap: 0.35rem;
   min-height: 44px;
-  color: var(--home-muted);
+  color: var(--proof-muted);
   font-size: 0.79rem;
   font-weight: 650;
   text-decoration: underline;
@@ -246,7 +303,7 @@
 }
 
 .fv-editorial .fv-field-see-record:hover {
-  color: var(--home-text);
+  color: var(--proof-text);
 }
 
 .fv-editorial .fv-field-start {
@@ -265,20 +322,32 @@
   background: var(--home-button-hover);
 }
 
+.fv-editorial .fv-field .fv-field-start {
+  gap: clamp(0.5rem, 1.3vw, 1.3rem);
+  min-height: 44px;
+  padding-inline: 0.8rem;
+  background: var(--proof-signal);
+  color: #26190f;
+}
+
+.fv-editorial .fv-field .fv-field-start:hover {
+  color: #26190f;
+  background: #ffd5ae;
+}
+
 .fv-editorial .fv-field :focus-visible {
-  outline: 2px solid var(--home-signal);
+  outline: 2px solid var(--proof-signal);
   outline-offset: 3px;
 }
 
 .fv-editorial .fv-field-record {
   width: 100%;
-  max-width: 39rem;
+  max-width: 50rem;
   min-width: 0;
   scroll-margin-top: 5rem;
   justify-self: end;
   background: var(--proof-panel);
-  border: 1px solid var(--proof-rule);
-  border-radius: 0.24rem;
+  border-inline-start: 1px solid var(--proof-rule);
   color: var(--proof-text);
   color-scheme: dark;
 }
@@ -287,7 +356,7 @@
   max-width: none;
   width: 100%;
   border: 0;
-  border-radius: 0.18rem 0.18rem 0 0;
+  border-radius: 0;
   background: var(--proof-floor);
   color: var(--proof-text);
   box-shadow: none;
@@ -544,30 +613,41 @@
   }
 }
 
-@media (min-width: 700px) and (max-width: 859px) {
-  .fv-editorial .fv-field-inner {
-    gap: clamp(1.25rem, 4.5vw, 2.35rem);
-  }
+@media (min-width: 720px) and (max-width: 950px) {
+  .fv-editorial .fv-field-inner { grid-template-columns: minmax(13.25rem, 0.94fr) minmax(0, 2.25fr); }
   .fv-editorial .fv-field h1 {
-    font-size: clamp(3.45rem, 8.3vw, 4.6rem);
+    font-size: clamp(2.75rem, 5.3vw, 3.3rem);
   }
 }
 
-@media (max-width: 699px) {
+@media (min-width: 720px) {
+  .fv-editorial .fv-field-actions { margin-block-end: 1.5rem; }
+}
+
+@media (max-width: 719px) {
   .fv-editorial .fv-field-inner {
     grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 1.35rem;
-    padding-block: 1.75rem 2.25rem;
   }
+  .fv-editorial .fv-field-copy { display: block; padding: 1.05rem 0.85rem 1rem; }
+  .fv-editorial .fv-field-rail-note { display: none; }
   .fv-editorial .fv-field h1 {
-    font-size: clamp(3.25rem, 13.15vw, 5.1rem);
+    font-size: clamp(2.65rem, 11.6vw, 4.5rem);
+    line-height: 1;
+  }
+  .fv-editorial .fv-field h1 span,
+  .fv-editorial .fv-field h1 em {
+    display: inline;
+  }
+  .fv-editorial .fv-field-edition {
+    margin-bottom: 0.35rem;
   }
   .fv-editorial .fv-field-record {
     justify-self: start;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--proof-rule);
   }
-  .fv-editorial .fv-field-edition {
-    margin-bottom: 0.78rem;
+  .fv-editorial .fv-field-actions p {
+    margin-top: 0.39rem;
   }
 }
 

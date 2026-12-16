@@ -6,6 +6,10 @@ export default function HeroSection() {
   return (
     <section id="experience" aria-labelledby="hero-heading" className="fv-field">
       <div className="fv-field-inner">
+        <div className="fv-field-bench-label">
+          <span>FitVision field test</span>
+          <span><b aria-hidden="true">01 / </b>Squat</span>
+        </div>
         <div className="fv-field-copy">
           <p className="fv-field-edition">Browser workout coach</p>
           <h1 id="hero-heading"><span>Train.</span>{" "}<em>We’ll count.</em></h1>
@@ -20,6 +24,10 @@ export default function HeroSection() {
             </div>
             <p id="first-squat-disclosure">Camera needed to train. No account required.</p>
           </div>
+          <p className="fv-field-rail-note">
+            <span>On-device tracking</span>
+            Your camera video stays in this browser.
+          </p>
         </div>
         <div className="fv-field-record" id="field-test-record" tabIndex={-1} aria-label="Camera tracking field test" role="group">
           <SquatProof />

@@ -8,6 +8,10 @@
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
 
+### FitVision Field Test stage · landing release (2026-12-17)
+
+The homepage opens on a single instrument: the recorded squat sits inside the same surface as the training entry and is now the focal point. The frame-by-frame evidence, privacy, permission gate, Day/Night preference, and release hardware limits are unchanged. This release does not include the revised guided camera flow, coach, chat, or gear.
+
 ### Recorded squat breakdown · review candidate (2026-12-17)
 
 The homepage replay now explains three recorded checkpoints. The count starts at zero and advances on the selected, logged rep completion; it is not a form grade or an accuracy benchmark. The anonymized recording, workout camera flow, backend, and permissions remain unchanged.

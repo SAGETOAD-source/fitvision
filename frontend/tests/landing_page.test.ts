@@ -36,6 +36,10 @@ describe('Landing Page: HeroSection', () => {
     expect(hero.querySelector('video, source')).toBeNull();
     expect(hero.innerHTML).not.toContain('first-rep-demo.mp4');
     expect(hero.querySelector('figure header')).toHaveTextContent(/Recorded demo.*Camera off/i);
+    const instrument = hero.querySelector('.fv-field-inner');
+    expect(instrument?.querySelector('.fv-field-bench-label')).toHaveTextContent(/FitVision field test.*Squat/i);
+    expect(instrument).toContainElement(hero.querySelector('h1'));
+    expect(instrument?.querySelector('#field-test-record #squat-recording')).not.toBeNull();
     expect(hero.querySelector('figcaption')).toHaveTextContent(/tracked pose landmarks/i);
     expect(hero.querySelectorAll('[id="squat-replay-status"]')).toHaveLength(1);
     expect(hero.querySelector('button[aria-controls="squat-recording"]')).toHaveAttribute('aria-describedby', 'squat-replay-status');

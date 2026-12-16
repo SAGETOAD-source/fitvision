@@ -27,11 +27,11 @@ export default function RepEvidenceSection() {
     <section
       id="privacy"
       aria-labelledby="rep-evidence-title"
-      className={styles.chapter}
+      className={`${styles.chapter} fv-privacy`}
     >
       <div className={styles.inner}>
         <div className={styles.story}>
-          <p className={styles.index}>02 <span aria-hidden="true">/</span> Camera and privacy</p>
+          <p className={styles.index}>Notes <span aria-hidden="true">/</span> Camera and privacy</p>
           <FocusReveal id="rep-evidence-title" className={styles.title}>
             Your video <em>stays here.</em>
           </FocusReveal>

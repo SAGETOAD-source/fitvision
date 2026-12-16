@@ -1,7 +1,7 @@
 .chapter {
-  color: #f8f5f6;
-  background: #0b0a0b;
-  border-block: 1px solid #29262a;
+  color: var(--evidence-title, #f8f5f6);
+  background: var(--evidence-bg, #0b0a0b);
+  border-block: 1px solid var(--evidence-line, #29262a);
 }
 
 .inner {
@@ -30,7 +30,7 @@
 }
 
 .index {
-  color: var(--fv-accent, #ff4d6d);
+  color: var(--evidence-accent, var(--fv-accent, #ff4d6d));
 }
 
 .index span {
@@ -96,7 +96,7 @@
 .frameExample {
   min-width: 0;
   border: 1px solid #29262a;
-  background: #100e10;
+  background: var(--evidence-panel, #100e10);
 }
 
 .frame {

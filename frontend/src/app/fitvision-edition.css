@@ -1,0 +1,507 @@
+/* The homepage is a single field test. Product and account routes do not inherit this palette. */
+.fv-editorial {
+  --edition-ink: #161317;
+  --edition-night: #161317;
+  --edition-paper: #f6efe5;
+  --edition-accent: #ffacbd;
+  --edition-rose-ink: #842c43;
+  --edition-rule: #bfb2a9;
+  --edition-frame-rule: #58434e;
+  --edition-soft: #d0bec7;
+  --edition-width: min(calc(100% - clamp(2rem, 8vw, 7rem)), 77rem);
+  background: var(--edition-night);
+}
+
+.fv-editorial .fv-field {
+  background: var(--edition-night);
+  color: var(--edition-paper);
+  --field-quiet: var(--edition-soft);
+  --field-accent: var(--edition-accent);
+  border-block: 1px solid #3a3037;
+}
+
+.fv-editorial .fv-field-inner {
+  width: var(--edition-width);
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.12fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+  padding-block: clamp(1.65rem, 2.1vw, 2.2rem) clamp(2.5rem, 4vw, 4.15rem);
+}
+
+.fv-editorial .fv-field-edition {
+  color: var(--edition-soft);
+  margin-bottom: clamp(1.15rem, 2.35vw, 1.8rem);
+  letter-spacing: 0.16em;
+  line-height: 1.5;
+}
+
+.fv-editorial .fv-field-edition span {
+  color: var(--edition-accent);
+  border-color: var(--edition-frame-rule);
+  border-radius: 0;
+}
+
+.fv-editorial .fv-field h1 {
+  margin-inline-start: -0.055em;
+  font-size: clamp(3.65rem, 7.65vw, 7.1rem);
+  font-weight: 800;
+  line-height: 0.91;
+  letter-spacing: -0.096em;
+}
+
+.fv-editorial .fv-field h1 span,
+.fv-editorial .fv-field h1 em {
+  display: block;
+}
+
+.fv-editorial .fv-field h1 em {
+  margin-top: 0.14em;
+  font-family: var(--font-lora), Georgia, serif;
+  font-size: 0.71em;
+  font-weight: 580;
+  letter-spacing: -0.074em;
+  line-height: 1.06;
+  white-space: nowrap;
+}
+
+.fv-editorial .fv-field-lead {
+  max-width: 30ch;
+}
+
+.fv-editorial .fv-field-actions {
+  margin-top: clamp(1.25rem, 3vw, 2rem);
+}
+
+.fv-editorial .fv-field-action-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+}
+
+.fv-editorial .fv-field-see-record {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  color: var(--edition-soft);
+  font-size: 0.79rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.fv-editorial .fv-field-see-record:hover {
+  color: var(--edition-paper);
+}
+
+.fv-editorial .fv-field-start {
+  justify-content: space-between;
+  width: fit-content;
+  gap: 2.25rem;
+  min-height: 3.25rem;
+  padding-inline: 1rem;
+  border-radius: 0.14rem;
+  background: var(--edition-accent);
+  color: #281721;
+}
+
+.fv-editorial .fv-field-start:hover {
+  color: #281721;
+  background: #ffccd6;
+}
+
+.fv-editorial .fv-field :focus-visible {
+  outline: 2px solid var(--edition-accent);
+  outline-offset: 3px;
+}
+
+.fv-editorial .fv-field-record {
+  width: 100%;
+  max-width: 39rem;
+  min-width: 0;
+  scroll-margin-top: 5rem;
+  justify-self: end;
+  padding: 0.65rem;
+  background: #211a21;
+  border: 1px solid var(--edition-frame-rule);
+  border-radius: 0.24rem;
+}
+
+.fv-editorial .fv-field-record-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.45rem 0.18rem 0.75rem;
+  color: var(--edition-soft);
+  font: 650 0.67rem/1.4 ui-monospace, monospace;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+}
+
+.fv-editorial .fv-field-record-header strong {
+  color: var(--edition-paper);
+}
+
+.fv-editorial .fv-field-record .fv-field-proof {
+  max-width: none;
+  width: 100%;
+  border-color: var(--edition-frame-rule);
+  border-radius: 0.12rem;
+  box-shadow: none;
+}
+
+.fv-editorial .fv-field-proof-head {
+  background: #251b23;
+}
+
+.fv-editorial .fv-field-proof-mode,
+.fv-editorial .fv-field-beats li span {
+  color: var(--edition-accent);
+}
+
+.fv-editorial .fv-field-beats li[aria-current] {
+  background: #382530;
+  color: #fff4f6;
+  box-shadow: inset 0 -2px var(--edition-accent);
+}
+
+.fv-editorial .fv-field-record .fv-evidence-recovery {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+.fv-editorial .fv-field-record .fv-evidence-recovery-inner {
+  width: 100%;
+  margin: 0;
+}
+
+.fv-editorial .fv-field-record details {
+  margin-top: 0.55rem;
+  border-radius: 0.12rem;
+  border-color: var(--edition-frame-rule);
+}
+
+.fv-editorial .fv-privacy {
+  --evidence-bg: #261f25;
+  --evidence-line: #55434d;
+  --evidence-panel: #21191f;
+  --evidence-title: var(--edition-paper);
+  --evidence-muted: var(--edition-soft);
+  --evidence-accent: var(--edition-accent);
+}
+
+.fv-editorial .fv-field-library {
+  position: relative;
+  overflow: clip;
+  background: var(--edition-paper);
+  color: var(--edition-ink);
+  border-block: 1px solid var(--edition-rule);
+}
+
+.fv-editorial .fv-field-library > section {
+  width: var(--edition-width);
+  max-width: none;
+  padding: clamp(2.75rem, 6vw, 5.5rem) 0;
+}
+
+.fv-editorial .fv-field-library h2 {
+  color: var(--edition-ink);
+  font: 800 clamp(2.45rem, 6vw, 6rem)/0.94 var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.085em;
+  text-transform: none;
+}
+
+.fv-editorial .fv-field-library .text-text-muted {
+  color: #5f5154;
+}
+
+.fv-editorial .fv-field-library .text-accent {
+  color: var(--edition-rose-ink);
+}
+
+.fv-editorial .fv-field-library-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.45rem 1rem;
+}
+
+.fv-editorial .fv-field-library .fv-card {
+  border: 1px solid var(--edition-rule);
+  border-radius: 0;
+  background: #fcf6eb;
+  color: var(--edition-ink);
+  box-shadow: none;
+}
+
+.fv-editorial .fv-field-library .fv-card:hover {
+  border-color: #8d777e;
+  box-shadow: none;
+  transform: none;
+}
+
+.fv-editorial .fv-field-library .fv-movement-art {
+  aspect-ratio: 16 / 9;
+  isolation: isolate;
+}
+
+.fv-editorial .fv-field-library .fv-movement-art::after {
+  background: linear-gradient(138deg, #14090f99, transparent 36%);
+}
+
+.fv-editorial .fv-field-library .fv-movement-art span {
+  color: #fff2e5;
+  text-shadow: 0 1px 5px #000;
+}
+
+.fv-editorial .fv-field-library h3 {
+  margin: 0.32rem 0 0.4rem;
+  color: #241a20;
+  font: 760 clamp(1.4rem, 2.8vw, 2.15rem)/1.1 var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.047em;
+  text-transform: none;
+}
+
+.fv-editorial .fv-field-exercise-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  margin-top: auto;
+  border-top: 1px solid var(--edition-rule);
+  padding-block: 0.5rem;
+  color: var(--edition-rose-ink);
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.fv-editorial .fv-field-exercise-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fv-editorial .fv-field-library :focus-visible {
+  outline-color: var(--edition-rose-ink);
+}
+
+.fv-editorial .fv-field-exercise-link:focus-visible {
+  outline-offset: -2px;
+}
+
+.fv-editorial .fv-field-manual,
+.fv-editorial #habit-loop {
+  background: var(--edition-night);
+}
+
+.fv-editorial .fv-field-manual > section,
+.fv-editorial #habit-loop {
+  width: var(--edition-width);
+  max-width: none;
+  padding: clamp(2.75rem, 6vw, 5.5rem) 0;
+}
+
+.fv-editorial .fv-field-manual h2,
+.fv-editorial #habit-loop h2 {
+  color: var(--edition-paper);
+  font: 780 clamp(2rem, 5vw, 4.25rem)/0.98 var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.065em;
+  text-transform: none;
+}
+
+@media (min-width: 44rem) {
+  .fv-editorial .fv-field-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 65rem) {
+  .fv-editorial .fv-field-library-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 700px) and (max-width: 859px) {
+  .fv-editorial .fv-field-inner {
+    gap: clamp(1.25rem, 4.5vw, 2.35rem);
+  }
+  .fv-editorial .fv-field h1 {
+    font-size: clamp(3.45rem, 8.3vw, 4.6rem);
+  }
+}
+
+@media (max-width: 699px) {
+  .fv-editorial .fv-field-inner {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1.8rem;
+    padding-block: 2.4rem 2.7rem;
+  }
+  .fv-editorial .fv-field h1 {
+    font-size: clamp(3.25rem, 13.15vw, 5.1rem);
+  }
+  .fv-editorial .fv-field-record {
+    justify-self: start;
+  }
+  .fv-editorial .fv-field-edition {
+    margin-bottom: 1.18rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .fv-editorial .fv-field-actions .fv-field-start {
+    gap: 0.8rem;
+  }
+  .fv-editorial .fv-field-record {
+    padding: 0.43rem;
+  }
+  .fv-editorial .fv-field-record-header {
+    font-size: 0.58rem;
+    letter-spacing: 0.055em;
+  }
+}
+
+.fv-editorial .fv-field-index {
+  color: var(--edition-accent);
+  font: 650 0.73rem/1.5 ui-monospace, monospace;
+  letter-spacing: 0.125em;
+  text-transform: uppercase;
+}
+
+.fv-editorial .fv-field-manual-head,
+.fv-editorial #habit-loop > .fv-field-index {
+  margin-bottom: 0.7rem;
+}
+
+.fv-editorial .fv-field-manual-steps,
+.fv-editorial .fv-field-return-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: clamp(1.5rem, 4vw, 2.75rem);
+  padding: 0;
+  list-style: none;
+}
+
+.fv-editorial .fv-field-manual-steps li,
+.fv-editorial .fv-field-return-grid > div {
+  border-top: 1px solid var(--edition-frame-rule);
+  padding: 0.82rem 0;
+}
+
+.fv-editorial .fv-field-manual-steps li {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 0.55rem;
+}
+
+.fv-editorial .fv-field-manual-steps h3,
+.fv-editorial .fv-field-return-grid h3 {
+  color: var(--edition-paper);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.fv-editorial .fv-field-manual-steps li p,
+.fv-editorial .fv-field-return-grid p {
+  max-width: 37ch;
+  margin-top: 0.24rem;
+  color: var(--edition-soft);
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+
+.fv-editorial .fv-field-return-grid a {
+  display: inline-flex;
+  gap: 0.8rem;
+  align-items: center;
+  min-height: 44px;
+  color: var(--edition-accent);
+  font-weight: 650;
+  font-size: 0.86rem;
+}
+.fv-editorial .fv-field-return-grid a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fv-editorial .fv-field-finish {
+  background: var(--edition-paper);
+  color: var(--edition-ink);
+}
+.fv-editorial .fv-field-finish-inner {
+  width: var(--edition-width);
+  padding-block: clamp(2rem, 5vw, 4.4rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+}
+.fv-editorial .fv-field-finish .fv-field-index {
+  color: var(--edition-rose-ink);
+}
+.fv-editorial .fv-field-finish h2 {
+  margin: 0.25rem 0 0.5rem;
+  font: 790 clamp(2.35rem, 5.6vw, 5.5rem)/0.98 var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.078em;
+}
+.fv-editorial .fv-field-finish .fv-field-start {
+  background: var(--edition-rose-ink);
+  color: #fff;
+}
+.fv-editorial .fv-field-finish .fv-field-start:hover {
+  background: #5e2334;
+}
+.fv-editorial .fv-field-finish :focus-visible {
+  outline-color: var(--edition-rose-ink);
+}
+
+@media (min-width: 48rem) {
+  .fv-editorial .fv-field-manual-steps,
+  .fv-editorial .fv-field-return-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.35rem;
+  }
+}
+@media (max-width: 43.999rem) {
+  .fv-editorial .fv-field-library-grid {
+    gap: 0;
+    border-bottom: 1px solid var(--edition-rule);
+  }
+  .fv-editorial .fv-field-library .fv-card {
+    display: grid;
+    grid-template-columns: minmax(0, 0.54fr) minmax(0, 1fr);
+    gap: 0.65rem;
+    align-items: center;
+    border: 0;
+    border-top: 1px solid var(--edition-rule);
+    padding: 0.58rem 0;
+    background: transparent;
+  }
+  .fv-editorial .fv-field-library .fv-movement-art {
+    aspect-ratio: 1 / 1.25;
+  }
+  .fv-editorial .fv-field-library .fv-movement-art span {
+    top: 0.3rem;
+    left: 0.3rem;
+    font-size: 1.45rem;
+  }
+  .fv-editorial .fv-field-library .fv-card > div:nth-child(2) {
+    min-width: 0;
+    padding: 0;
+  }
+  .fv-editorial .fv-field-library .fv-card .mb-3,
+  .fv-editorial .fv-field-library .fv-card .mb-6 {
+    margin-bottom: 0.36rem;
+  }
+  .fv-editorial .fv-field-library .fv-card h3 {
+    margin-top: 0;
+  }
+  .fv-editorial .fv-field-library .fv-card p {
+    color: #5f5154;
+    font-size: 0.82rem;
+    line-height: 1.39;
+  }
+}

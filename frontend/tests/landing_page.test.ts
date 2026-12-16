@@ -38,6 +38,10 @@ describe('Landing Page: HeroSection', () => {
     expect(hero.querySelector('figcaption')).toHaveTextContent(/Recorded tracking replay.*Camera is off/i);
     expect(hero.querySelector('figcaption a')).toHaveAttribute('href', '/images/editorial/first-rep-demo-credit.txt');
     expect(hero.querySelector('[aria-current="step"]')).toHaveTextContent('Rep counted');
+    const record = hero.querySelector('[aria-label="Camera tracking field test"]');
+    expect(record?.querySelector('figure')).not.toBeNull();
+    expect(record?.querySelector('details summary')).toHaveTextContent('What if you step out of frame?');
+    expect(record?.querySelector('details summary')).toHaveTextContent('A separate browser test');
   });
 });
 
@@ -83,7 +87,11 @@ describe('Landing Page: WorkflowSection', () => {
     expect(html).toContain('02');
     expect(html).toContain('Move Naturally');
     expect(html).toContain('03');
-    expect(html).toContain('Get Instant Feedback');
+    expect(html).toContain('Read Your Feedback');
+    const section = document.createElement('div');
+    section.innerHTML = html;
+    expect(section.querySelectorAll('ol > li')).toHaveLength(3);
+    expect(section.querySelector('[role="tablist"]')).toBeNull();
   });
 });
 

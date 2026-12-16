@@ -103,9 +103,11 @@ describe("Storytelling UX & Visual Polish", () => {
       expect(html).not.toContain("WOMEN-ONLY ASSET SLOT");
     }
 
-    expect(workflowHtml).toContain("workflow-setup.png");
+    expect(workflowHtml).toContain("Read Your Feedback");
+    expect(workflowHtml).not.toContain("workflow-setup.png");
     expect(exercisesHtml).toContain("exercise-squat.png");
-    expect(ctaHtml).toContain("cta-athlete.png");
+    expect(ctaHtml).toContain("/routines");
+    expect(ctaHtml).not.toContain("cta-athlete.png");
   });
 
   it("NotFound renders branded 404 recovery links back to /routines and /", () => {

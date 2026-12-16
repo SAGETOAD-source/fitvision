@@ -29,13 +29,13 @@ export default function RecoveryReadout() {
   const copy = phaseCopy[stage]!;
   const outside = frame.status === "body_not_visible";
   return (
-    <section className={styles.chapter} aria-labelledby={id + "-heading"}>
-      <div className={styles.inner}>
+    <section className={`${styles.chapter} fv-evidence-recovery`} aria-labelledby={id + "-heading"}>
+      <div className={`${styles.inner} fv-evidence-recovery-inner`}>
         <details className={styles.debrief} onToggle={(event) => { if (!event.currentTarget.open) setStage(0); }}>
           <summary className={styles.summary}>
             <span>
               <strong id={id + "-heading"}>What if you step out of frame?</strong>
-              <small>See what FitVision does in a tracking test.</small>
+              <small>02 / Recovery · A separate browser test with simulated tracking loss.</small>
             </span>
             <span className={styles.marker} aria-hidden="true">+</span>
           </summary>

@@ -8,6 +8,12 @@
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
 
+### Field Test 01 · homepage review candidate (2026-12-16)
+
+- Production homepage remains on `25c5a141`; this candidate is an isolated follow-up to draft PR #10 (`eae7d5c`). Do not deploy without separate approval.
+- The homepage pairs the authentic counted-rep replay with a separate, explicitly labeled tracking-recovery test. It keeps the guest camera setup, two reduced-motion-aware heading reveals, six exercise routes, routines, and dashboard links.
+- See [design brief and review checklist](design/first-rep/FIELD-TEST-DESIGN.md). Real-device camera reliability remains unverified; this pass does not change the runtime tracker, model, APIs or backend.
+
 ---
 
 ## 1. What FitVision is

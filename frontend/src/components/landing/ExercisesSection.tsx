@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { VALID_EXERCISE_KEYS, type ValidExerciseKey } from "@/lib/workout_reducer";
 import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import Link from "next/link";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { FocusReveal } from "@/components/ui/FocusReveal";
 
@@ -84,7 +84,7 @@ export default function ExercisesSection() {
         </p>
       </div>
 
-      <div className="grid gap-6">
+      <div className="fv-field-library-grid">
         {VALID_EXERCISE_KEYS.map((key, index) => {
           const exercise = EXERCISES[key];
           return (
@@ -110,9 +110,12 @@ export default function ExercisesSection() {
                   <span className="text-text-muted">{exercise.equipment}</span>
                 </div>
                 <p className="text-text-muted mb-6">{exercise.cue}</p>
-                <Button variant="secondary" size="sm" className="mt-auto w-full" href={`/workout?exercise=${key}`}>
+                <Link className="fv-field-exercise-link" href={`/workout?exercise=${key}`}>
                   Start {exercise.name}
-                </Button>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                    <path d="M4 12h15m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
               </div>
             </Card>
           );

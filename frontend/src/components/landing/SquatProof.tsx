@@ -4,13 +4,26 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 const beats = [
-  { label: "In frame", time: 0 },
-  { label: "Lower", time: 2.42 },
-  { label: "Rep counted", time: 3.94 },
+  {
+    label: "In frame", from: 0, seek: 0, count: "00",
+    title: "Pose found",
+    description: "FitVision finds the hips, knees and ankles in the recording. Standing still doesn’t add a rep.",
+  },
+  {
+    label: "Lower", from: 2.42, seek: 2.42, count: "00",
+    title: "The rep is underway",
+    description: "The lowered pose starts a rep. The count stays at zero until the return.",
+  },
+  {
+    label: "Rep counted", from: 3.94, seek: 4.3, count: "01",
+    title: "Back upright. One rep.",
+    description: "The pose briefly drops out. Once it returns upright, enough movement was recorded for this rep to count.",
+  },
 ] as const;
 
 function beatAt(time: number) {
-  return time >= beats[2].time ? 2 : time >= beats[1].time ? 1 : 0;
+  // These are anchors in the published replay, not timestamps for raw model events.
+  return time >= beats[2].from ? 2 : time >= beats[1].from ? 1 : 0;
 }
 
 export default function SquatProof() {
@@ -24,6 +37,7 @@ export default function SquatProof() {
   const restore = useRef(false);
   const autoplay = useRef(false);
   const pendingSeek = useRef<number | null>(null);
+  const evidence = beats[beat];
 
   useEffect(() => {
     if (!playing) {
@@ -73,17 +87,18 @@ export default function SquatProof() {
   }
 
   function inspect(index: number) {
-    const time = beats[index].time + (index === 2 ? 0.36 : 0);
+    const time = beats[index].seek;
     const active = video.current;
     autoplay.current = false;
     setBeat(index);
+    // The three annotated observations remain usable even when media does not load.
+    if (failed) return;
     if (active && active.readyState >= 1) {
       active.pause();
       active.currentTime = time;
       return;
     }
     pendingSeek.current = time;
-    setFailed(false);
     setPlaying(true);
   }
 
@@ -92,6 +107,7 @@ export default function SquatProof() {
     pendingSeek.current = null;
     video.current?.pause();
     setPlaying(false);
+    setFailed(false);
     setBeat(2);
   }
 
@@ -113,7 +129,7 @@ export default function SquatProof() {
         ) : (
           <>
             {failed ? (
-              <p role="status" className="fv-field-media-failure">The replay couldn’t load. You can still try a squat.</p>
+              <p role="status" className="fv-field-media-failure">The replay couldn’t load. The three observations below still explain the recorded rep.</p>
             ) : (
               <video
                 ref={video}
@@ -129,7 +145,10 @@ export default function SquatProof() {
                   event.currentTarget.currentTime = pendingSeek.current;
                   pendingSeek.current = null;
                 }}
-                onTimeUpdate={(event) => setBeat(beatAt(event.currentTarget.currentTime))}
+                onTimeUpdate={(event) => {
+                  const active = event.currentTarget;
+                  if (!active.seeking && pendingSeek.current === null) setBeat(beatAt(active.currentTime));
+                }}
                 onSeeked={(event) => setBeat(beatAt(event.currentTarget.currentTime))}
                 onError={() => setFailed(true)}
               />
@@ -138,15 +157,30 @@ export default function SquatProof() {
           </>
         )}
       </div>
-      <ol className="fv-field-beats" aria-label="Stages in the recorded rep">
+      <ol className="fv-field-beats" aria-label="Explore the recorded rep">
         {beats.map((step, i) => (
-          <li key={step.label} aria-current={i === beat ? "step" : undefined}>
-            <button type="button" onClick={() => inspect(i)} aria-controls="squat-recording"><span aria-hidden="true">0{i + 1}</span>{step.label}</button>
+          <li key={step.label}>
+            <button
+              type="button" onClick={() => inspect(i)} aria-current={i === beat ? "step" : undefined}
+              aria-controls="squat-recording squat-replay-note"
+            >
+              <span aria-hidden="true">0{i + 1}</span>{step.label}
+            </button>
           </li>
         ))}
       </ol>
+      <div className="fv-field-annotation" id="squat-replay-note" aria-live="polite" aria-atomic="true">
+        <div>
+          <p className="fv-field-annotation-title">{evidence.title}</p>
+          <p className="fv-field-annotation-copy">{evidence.description}</p>
+        </div>
+        <p className="fv-field-annotation-count">
+          <span>Reps</span>
+          <strong>{evidence.count}</strong>
+        </p>
+      </div>
       <figcaption className="fv-field-proof-caption">
-        <span>Tracked pose landmarks from a recorded squat.</span>
+        <span>Tracked pose landmarks from one recorded squat.</span>
         <a href="/images/editorial/first-rep-demo-credit.txt">How it’s measured</a>
       </figcaption>
     </figure>

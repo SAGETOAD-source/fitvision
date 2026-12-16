@@ -309,10 +309,70 @@
   color: var(--proof-signal);
 }
 
-.fv-editorial .fv-field-beats li[aria-current] {
+.fv-editorial .fv-field-beats button[aria-current] {
   background: var(--proof-current);
   color: var(--proof-text);
   box-shadow: inset 0 -2px var(--proof-signal);
+}
+
+.fv-editorial .fv-field-beats button:focus-visible {
+  outline: 2px solid var(--proof-signal);
+  outline-offset: -4px;
+}
+
+.fv-editorial .fv-field-annotation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.9rem;
+  min-block-size: 6.5rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--proof-panel);
+  border-block-end: 1px solid var(--proof-rule);
+}
+
+.fv-editorial .fv-field-annotation-title {
+  color: var(--proof-text);
+  font-size: 0.88rem;
+  font-weight: 720;
+  line-height: 1.36;
+}
+
+.fv-editorial .fv-field-annotation-copy {
+  max-inline-size: 49ch;
+  margin-block-start: 0.19rem;
+  color: var(--proof-muted);
+  font-size: 0.77rem;
+  line-height: 1.48;
+}
+
+.fv-editorial .fv-field-annotation-count {
+  padding-inline-start: 0.78rem;
+  border-inline-start: 1px solid var(--proof-rule);
+  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.fv-editorial .fv-field-annotation-count span {
+  display: block;
+  margin-block-end: 0.34rem;
+  color: var(--proof-muted);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fv-editorial .fv-field-annotation-count strong {
+  display: block;
+  color: var(--proof-signal);
+  font-size: 1.54rem;
+  font-weight: 610;
+  letter-spacing: -0.05em;
+}
+
+@media (min-width: 64rem) {
+  .fv-editorial .fv-field-annotation { min-block-size: 5.35rem; }
 }
 
 .fv-editorial .fv-field-record .fv-evidence-recovery {
@@ -522,6 +582,13 @@
   }
   .fv-editorial .fv-field-proof-mode {
     font-size: 0.61rem;
+  }
+  .fv-editorial .fv-field-annotation {
+    gap: 0.65rem;
+    padding-inline: 0.6rem;
+  }
+  .fv-editorial .fv-field-annotation-count {
+    padding-inline-start: 0.56rem;
   }
 }
 

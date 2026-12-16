@@ -8,6 +8,10 @@
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
 
+### Recorded squat breakdown · review candidate (2026-12-17)
+
+The homepage replay now explains three recorded checkpoints. The count starts at zero and advances on the selected, logged rep completion; it is not a form grade or an accuracy benchmark. The anonymized recording, workout camera flow, backend, and permissions remain unchanged.
+
 ### Landing-only public release candidate · 2026-12-17
 
 - The homepage leads with FitVision's own recorded squat, labeled as a demo with the camera off. The real workout still starts from the same explicit permission screen, without an account requirement.

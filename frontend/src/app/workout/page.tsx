@@ -156,6 +156,7 @@ function WorkoutContent() {
     <WorkoutScreen
       mode="free"
       exerciseKey={exerciseParam}
+      guidedSetup={guidedSquat}
       onBack={() => {
         void transitionPush("/");
       }}

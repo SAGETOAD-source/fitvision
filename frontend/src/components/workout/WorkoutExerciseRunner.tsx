@@ -17,6 +17,9 @@ export interface WorkoutExerciseRunnerProps {
     stopWorkout: () => void;
   }) => React.ReactNode;
   slowLoadingTimeoutMs?: number;
+  guidedSetup?: boolean;
+  onStartSet?: (now: string) => void;
+  onCancelSetup?: () => void;
 }
 
 /**
@@ -32,17 +35,23 @@ export function WorkoutExerciseRunner({
   topBarSlot,
   bottomControlsSlot,
   slowLoadingTimeoutMs = 10000,
+  guidedSetup = false,
+  onStartSet,
+  onCancelSetup,
 }: WorkoutExerciseRunnerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [slowLoading, setSlowLoading] = useState(false);
   const [waitingForCamera, setWaitingForCamera] = useState(false);
 
-  const { state, stopWorkout, retry } = useWorkoutEngine({
+  const { state, startSet, stopWorkout, retry } = useWorkoutEngine({
     exerciseKey,
     videoRef,
     canvasRef,
+    guidedSetup,
   });
+  const awaitingStart = guidedSetup && !state.setStarted;
+  const previewFit = guidedSetup ? "object-contain" : "object-cover";
 
   // Sync live rep count up to the session wrapper
   useEffect(() => {
@@ -61,7 +70,8 @@ export function WorkoutExerciseRunner({
   const handleStopAndFinish = () => {
     const finalReps = state.repCount;
     stopWorkout();
-    onStopRequested(finalReps);
+    if (awaitingStart && onCancelSetup) onCancelSetup();
+    else onStopRequested(finalReps);
   };
 
   const handleRetry = () => {
@@ -82,6 +92,7 @@ export function WorkoutExerciseRunner({
       tabIndex={-1}
       data-testid="workout-exercise-runner"
       data-exercise={exerciseKey}
+      data-framing={state.framing ?? undefined}
       className="relative h-[100dvh] w-screen bg-bg-base overflow-hidden select-none flex flex-col justify-between font-sans"
     >
       {/* Camera Viewport + Skeleton Overlay */}
@@ -91,17 +102,17 @@ export function WorkoutExerciseRunner({
           playsInline
           muted
           autoPlay
-          className="w-full h-full object-cover scale-x-[-1]"
+          className={`w-full h-full scale-x-[-1] ${previewFit}`}
         />
         <canvas
           ref={canvasRef}
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+          className={`absolute inset-0 w-full h-full pointer-events-none ${previewFit}`}
         />
       </div>
 
       {/* Top Overlay: Session bar + Giant 2m-readable Unbounded Rep Counter */}
-      <div inert={overlayVisible} className="relative z-20 w-full bg-gradient-to-b from-bg-base/95 via-bg-base/60 to-transparent">
-        {topBarSlot}
+      <div inert={overlayVisible || awaitingStart} className="relative z-20 w-full bg-gradient-to-b from-bg-base/95 via-bg-base/60 to-transparent">
+        {!awaitingStart && topBarSlot}
 
         <div className="w-full pt-2 pb-4 px-4 sm:px-6 flex flex-col items-center text-center pointer-events-none">
           {/* Exercise & Confirmed State Pill */}
@@ -112,16 +123,16 @@ export function WorkoutExerciseRunner({
             <span className="text-white/40" aria-hidden="true">
               /
             </span>
-            <span className="text-white">{state.status === "body_not_visible" ? "OUT OF FRAME" : state.confirmedState}</span>
+            <span className="text-white">{awaitingStart ? "Camera preview" : state.status === "body_not_visible" ? "OUT OF FRAME" : state.framing === "rearming" ? "PAUSED" : state.confirmedState}</span>
           </div>
 
           {/* Giant 2-Meter Readable Rep Counter (Unbounded display font) */}
-          <div
+          {!awaitingStart && <div
             data-testid="live-rep-count"
             className="font-display text-7xl sm:text-9xl font-black tracking-tighter text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.9)] leading-none my-1"
           >
             {state.repCount}
-          </div>
+          </div>}
 
           {/* Form Feedback Pill (Burgundy / Rose palette) */}
           {state.feedback && (
@@ -168,11 +179,11 @@ export function WorkoutExerciseRunner({
             </div>
           )}
 
-          {/* Non-blocking Body Visibility Hint */}
-          {state.status === "body_not_visible" && (
+          {/* Keep one framing cue separate from form feedback and preserve the rep readout. */}
+          {(state.status === "body_not_visible" || state.framing === "rearming") && (
             <div
               role="status"
-              className="mt-3 px-4 py-2 rounded-xl bg-surface-elevated/95 border border-accent/70 text-white text-xs sm:text-sm font-mono font-bold shadow-2xl backdrop-blur-md animate-pulse motion-reduce:animate-none inline-flex items-center gap-2"
+              className="mt-3 px-4 py-2 rounded-xl bg-surface-elevated/95 border border-accent/70 text-white text-xs sm:text-sm font-mono font-bold shadow-2xl backdrop-blur-md inline-flex items-center gap-2"
             >
               <svg
                 className="w-4 h-4 text-accent shrink-0"
@@ -185,7 +196,7 @@ export function WorkoutExerciseRunner({
                 <circle cx="12" cy="12" r="10" />
                 <path strokeLinecap="round" d="M12 8v4m0 4h.01" />
               </svg>
-              <span>Step back — keep your full body in frame</span>
+              <span>{state.framing === "rearming" ? "Stand tall to reset" : "Step back — keep your full body in frame"}</span>
             </div>
           )}
         </div>
@@ -193,7 +204,23 @@ export function WorkoutExerciseRunner({
 
       {/* Bottom Action Controls */}
       <div inert={overlayVisible} className="relative z-20 w-full pb-6 sm:pb-8 pt-4 px-4 sm:px-6 bg-gradient-to-t from-bg-base/95 via-bg-base/65 to-transparent">
-        {bottomControlsSlot ? (
+        {awaitingStart ? (
+          <div className="mx-auto max-w-lg rounded-xl border border-border-subtle bg-surface-elevated p-4 sm:p-5">
+            <div role="status" aria-live="polite" className="space-y-1">
+              <h1 className="text-lg font-bold text-white">{state.framing === "ready" ? "Ready" : "Checking frame"}</h1>
+              <p className="text-sm text-text-muted">{state.framing === "ready"
+                ? "Start when you’re ready. No reps have been counted."
+                : "Stand tall and hold still for a moment. Keep your head and feet in view."}</p>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Button variant="primary" size="md" disabled={state.framing !== "ready"} className="min-h-11" onClick={() => {
+                const now = startSet();
+                if (now) onStartSet?.(now);
+              }}>Start set</Button>
+              <Button variant="ghost" size="md" className="min-h-11" onClick={handleStopAndFinish}>Exit frame check</Button>
+            </div>
+          </div>
+        ) : bottomControlsSlot ? (
           bottomControlsSlot({
             repCount: state.repCount,
             stopWorkout: handleStopAndFinish,

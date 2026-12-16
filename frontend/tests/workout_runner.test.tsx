@@ -5,11 +5,13 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 const hookEvents: Array<{ type: "mount" | "unmount"; exercise: string }> = [];
 const mockStopWorkout = vi.fn();
 const mockRetry = vi.fn();
+const mockStartSet = vi.fn();
+let mockFraming: "checking" | "ready" | null = null;
 let mockHookStatus: "loading" | "active" | "permission_denied" | "disconnected" | "error" = "active";
 let mockHookReps = 0;
 
 vi.mock("@/hooks/useWorkoutEngine", () => ({
-  useWorkoutEngine: ({ exerciseKey }: { exerciseKey: string }) => {
+  useWorkoutEngine: ({ exerciseKey, guidedSetup }: { exerciseKey: string; guidedSetup?: boolean }) => {
     useEffect(() => {
       hookEvents.push({ type: "mount", exercise: exerciseKey });
       return () => {
@@ -24,10 +26,13 @@ vi.mock("@/hooks/useWorkoutEngine", () => ({
         config: null,
         model: null,
         repCount: mockHookReps,
+        framing: mockFraming,
+        setStarted: !guidedSetup,
         confirmedState: mockHookStatus === "active" ? "SQUAT_UP" : "READY",
         feedback: mockHookStatus === "active" ? "Good depth!" : null,
         errorMessage: "",
       },
+      startSet: mockStartSet,
       stopWorkout: mockStopWorkout,
       resetReps: vi.fn(),
       retry: mockRetry,
@@ -49,6 +54,8 @@ beforeEach(() => {
   hookEvents.length = 0;
   mockStopWorkout.mockReset();
   mockRetry.mockReset();
+  mockStartSet.mockReset();
+  mockFraming = null;
   mockHookStatus = "active";
   mockHookReps = 0;
 });
@@ -94,6 +101,25 @@ describe("WorkoutScreen remount-on-switch & URL sync", () => {
     ]);
     expect(screen.getByTestId("workout-summary")).toBeInTheDocument();
     expect(screen.getByTestId("summary-total-reps")).toHaveTextContent("12");
+  });
+
+  it("coaches a still upright frame before enabling Start set", () => {
+    mockFraming = "checking";
+    const onBack = vi.fn();
+    const { rerender } = render(<WorkoutScreen mode="free" exerciseKey="squat" guidedSetup onBack={onBack} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Stand tall and hold still for a moment. Keep your head and feet in view.");
+    expect(screen.getByRole("button", { name: "Start set" })).toBeDisabled();
+    expect(screen.queryByTestId("live-rep-count")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Start set" }));
+    expect(mockStartSet).not.toHaveBeenCalled();
+    mockFraming = "ready";
+    rerender(<WorkoutScreen mode="free" exerciseKey="squat" guidedSetup onBack={onBack} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Ready");
+    expect(screen.getByRole("button", { name: "Start set" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Exit frame check" }));
+    expect(mockStopWorkout).toHaveBeenCalledOnce();
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId("workout-summary")).toBeNull();
   });
 
   it("shows 10-second slow-loading hint with Retry calling hook retry()", () => {

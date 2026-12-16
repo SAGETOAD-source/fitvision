@@ -6,6 +6,7 @@
  */
 
 import { ExerciseConfig, ModelData } from "./types";
+import type { FramingPhase } from "./squat_framing";
 
 export const VALID_EXERCISE_KEYS = [
   "squat",
@@ -35,6 +36,8 @@ export interface WorkoutState {
   status: WorkoutStatus;
   exerciseKey: string;
   config: ExerciseConfig | null;
+  framing: FramingPhase | null;
+  setStarted: boolean;
   model: ModelData | null;
   repCount: number;
   confirmedState: string;
@@ -43,10 +46,12 @@ export interface WorkoutState {
 }
 
 export type WorkoutAction =
-  | { type: "INIT_START"; exerciseKey: string; completedReps?: number }
+  | { type: "INIT_START"; exerciseKey: string; completedReps?: number; setStarted?: boolean }
   | { type: "CAMERA_DISCONNECTED"; message: string }
   | { type: "CONFIG_LOADED"; config: ExerciseConfig; model: ModelData }
-  | { type: "CAMERA_READY" }
+  | { type: "CAMERA_READY"; framing?: FramingPhase }
+  | { type: "FRAMING_UPDATE"; phase: FramingPhase }
+  | { type: "SET_STARTED" }
   | { type: "PERMISSION_DENIED" }
   | { type: "ERROR"; message: string }
   | {
@@ -59,10 +64,12 @@ export type WorkoutAction =
   | { type: "STOP" }
   | { type: "RESET_REPS" };
 
-export const initialWorkoutState = (exerciseKey: string): WorkoutState => ({
+export const initialWorkoutState = (exerciseKey: string, setStarted = true): WorkoutState => ({
   status: "loading",
   exerciseKey: isValidExerciseKey(exerciseKey) ? exerciseKey : "squat",
   config: null,
+  framing: null,
+  setStarted,
   model: null,
   repCount: 0,
   confirmedState: "READY",
@@ -77,7 +84,7 @@ export function workoutReducer(
   switch (action.type) {
     case "INIT_START":
       return {
-        ...initialWorkoutState(action.exerciseKey),
+        ...initialWorkoutState(action.exerciseKey, action.setStarted),
         repCount: action.completedReps ?? 0,
       };
 
@@ -93,7 +100,23 @@ export function workoutReducer(
       return {
         ...state,
         status: "active",
+        framing: action.framing ?? null,
       };
+
+    case "FRAMING_UPDATE": {
+      if ((state.status !== "active" && state.status !== "body_not_visible") || state.framing === action.phase) return state;
+      return {
+        ...state,
+        framing: action.phase,
+        status: action.phase === "lost" ? "body_not_visible" : "active",
+        confirmedState: action.phase === "tracking" ? "READY" : "PAUSED",
+        feedback: null,
+      };
+    }
+
+    case "SET_STARTED":
+      if (state.status !== "active" || state.setStarted) return state;
+      return { ...state, setStarted: true, framing: "tracking", confirmedState: "READY", feedback: null };
 
     case "PERMISSION_DENIED":
       return {

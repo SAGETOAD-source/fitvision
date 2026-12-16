@@ -6,6 +6,7 @@ import { POSE_MODEL_PATH, VISION_RUNTIME_PATH } from "@/lib/vision_assets";
 import { ExerciseConfig, ModelData, NormalizedLandmark } from "@/lib/types";
 import { RepCounter } from "@/lib/rep_counter";
 import { predict } from "@/lib/classifier";
+import { FRAME_STALE_MS, SQUAT_UPRIGHT_DEGREES, SquatFrameGate, hasUsableSquatFrame, type FrameGateResult, type FramingPhase } from "@/lib/squat_framing";
 import {
   extractSignals,
   buildFeatureVector,
@@ -198,6 +199,7 @@ export interface UseWorkoutEngineProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   onStop?: (stats: { reps: number; exercise: string }) => void;
+  guidedSetup?: boolean;
 }
 
 export function useWorkoutEngine({
@@ -205,14 +207,18 @@ export function useWorkoutEngine({
   videoRef,
   canvasRef,
   onStop,
+  guidedSetup = false,
 }: UseWorkoutEngineProps) {
   const safeExercise = isValidExerciseKey(exerciseKey) ? exerciseKey : "squat";
+  const requireStart = safeExercise === "squat" && guidedSetup;
   const [state, dispatch] = useReducer(
     workoutReducer,
-    initialWorkoutState(safeExercise)
+    initialWorkoutState(safeExercise, !requireStart)
   );
 
   const repCounterRef = useRef<RepCounter | null>(null);
+  const framingRef = useRef<SquatFrameGate | null>(null);
+  const hasStartedRef = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
   const animFrameIdRef = useRef<number | null>(null);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
@@ -224,6 +230,7 @@ export function useWorkoutEngine({
   const releaseRun = useCallback((video: HTMLVideoElement | null) => {
     tokenRef.current?.cancel();
     tokenRef.current = null;
+    framingRef.current = null;
     unwatchCamera.current?.();
     unwatchCamera.current = null;
     cleanupWorkoutEngine(
@@ -259,7 +266,7 @@ export function useWorkoutEngine({
     }
   }, []);
 
-  const initializeEngine = useCallback(async (completedReps = 0) => {
+  const initializeEngine = useCallback(async (completedReps = 0, resuming = false) => {
     const token = createRunToken();
     tokenRef.current = token;
     const videoEl = videoRef.current;
@@ -272,7 +279,19 @@ export function useWorkoutEngine({
       });
     };
 
-    dispatch({ type: "INIT_START", exerciseKey: safeExercise, completedReps });
+    const startingState = !requireStart || hasStartedRef.current;
+    const gate = safeExercise === "squat" ? new SquatFrameGate(requireStart || resuming, startingState) : null;
+    framingRef.current = gate;
+    let publishedPhase: FramingPhase | undefined = gate?.phase;
+    const publishGate = (result: FrameGateResult) => {
+      if (result.discardPending) repCounterRef.current?.clearPendingMotion();
+      if (result.phase !== publishedPhase) {
+        publishedPhase = result.phase;
+        dispatch({ type: "FRAMING_UPDATE", phase: result.phase });
+      }
+    };
+
+    dispatch({ type: "INIT_START", exerciseKey: safeExercise, completedReps, setStarted: startingState });
 
     try {
       let cfg: ExerciseConfig;
@@ -371,7 +390,25 @@ export function useWorkoutEngine({
         return;
       }
       track.addEventListener("ended", disconnect);
-      unwatchCamera.current = () => track.removeEventListener("ended", disconnect);
+      const onMute = () => {
+        if (gate && !token.cancelled) publishGate(gate.interrupt(performance.now()));
+      };
+      const onVisibilityChange = () => {
+        if (gate && document.hidden && !token.cancelled) {
+          publishGate(gate.interrupt(performance.now(), true));
+        }
+      };
+      if (gate) {
+        track.addEventListener("mute", onMute);
+        document.addEventListener("visibilitychange", onVisibilityChange);
+      }
+      unwatchCamera.current = () => {
+        track.removeEventListener("ended", disconnect);
+        if (gate) {
+          track.removeEventListener("mute", onMute);
+          document.removeEventListener("visibilitychange", onVisibilityChange);
+        }
+      };
 
       if (!videoEl) throw new Error("The workout video is unavailable. Please retry.");
       videoEl.srcObject = cameraStream;
@@ -387,9 +424,11 @@ export function useWorkoutEngine({
         return;
       }
 
-      dispatch({ type: "CAMERA_READY" });
+      if (gate && document.hidden) publishedPhase = gate.interrupt(performance.now(), true).phase;
+      dispatch({ type: "CAMERA_READY", framing: publishedPhase });
 
       let lastFrameTime = -1;
+      let lastCameraSampleAt = performance.now();
       const runLoop = () => {
         if (token.cancelled) return;
         if (isEnded()) {
@@ -398,13 +437,17 @@ export function useWorkoutEngine({
         }
         const video = videoEl;
         const canvas = canvasRef.current;
+        const timestamp = performance.now();
+        if (gate && (track.muted || document.hidden || timestamp - lastCameraSampleAt >= FRAME_STALE_MS)) {
+          publishGate(gate.interrupt(timestamp, document.hidden));
+        }
 
         if (
-          canvas && video.readyState >= 2 && !track.muted &&
+          canvas && video.readyState >= 2 && !track.muted && (!gate || !document.hidden) &&
           video.currentTime !== lastFrameTime && landmarkerRef.current
         ) {
           lastFrameTime = video.currentTime;
-          const timestamp = performance.now();
+          lastCameraSampleAt = timestamp;
           let results;
           try {
             results = landmarkerRef.current.detectForVideo(video, timestamp);
@@ -423,31 +466,38 @@ export function useWorkoutEngine({
           const ctx = canvas.getContext("2d");
           if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-          if (results.landmarks && results.landmarks.length > 0) {
-            const lms = results.landmarks[0] as NormalizedLandmark[];
-            const sigs = extractSignals(lms, cfg);
+          const lms = results.landmarks?.[0];
+          const signals = lms?.length ? extractSignals(lms, cfg) : null;
+          const usable = signals !== null && (!gate || Object.values(signals).every(Number.isFinite))
+            && (!requireStart || (lms && hasUsableSquatFrame(lms, cfg.visibility_threshold ?? 0.3)));
+          if (ctx && lms?.length) drawPoseSkeleton(ctx, lms, canvas.width, canvas.height, Boolean(usable));
 
-            if (sigs !== null) {
-              if (ctx) drawPoseSkeleton(ctx, lms, canvas.width, canvas.height, true);
-
-              const features = buildFeatureVector(sigs, cfg);
-              const rawPred = predict(modelData, features);
-
-              if (repCounterRef.current) {
-                const updateRes = repCounterRef.current.update(rawPred, sigs);
-                dispatch({
-                  type: "FRAME_UPDATE",
-                  bodyVisible: true,
-                  confirmedState: (updateRes.confirmedState || rawPred).toUpperCase(),
-                  repCount: updateRes.repCount,
-                  // A counted rep is not necessarily an assessment of form.
-                  feedback: updateRes.repCompleted ? updateRes.feedback : undefined,
-                });
-              }
-            } else {
-              if (ctx) drawPoseSkeleton(ctx, lms, canvas.width, canvas.height, false);
-              dispatch({ type: "FRAME_UPDATE", bodyVisible: false });
+          if (signals && usable) {
+            const rawPred = predict(modelData, buildFeatureVector(signals, cfg));
+            const counter = repCounterRef.current;
+            let feed = true;
+            if (gate && counter) {
+              // Do not use the debounced HUD state to re-arm a new movement.
+              const upright = counter.upStates.has(rawPred) &&
+                Object.keys(cfg.signals).every((key) => signals[key] >= SQUAT_UPRIGHT_DEGREES);
+              const current = gate.observe(upright ? "upright" : "other", timestamp);
+              publishGate(current);
+              feed = current.feed;
             }
+
+            if (counter && feed) {
+              const updateRes = counter.update(rawPred, signals);
+              dispatch({
+                type: "FRAME_UPDATE",
+                bodyVisible: true,
+                confirmedState: (updateRes.confirmedState || rawPred).toUpperCase(),
+                repCount: updateRes.repCount,
+                // A counted rep is not necessarily an assessment of form.
+                feedback: updateRes.repCompleted ? updateRes.feedback : undefined,
+              });
+            }
+          } else if (gate) {
+            publishGate(gate.interrupt(timestamp));
           } else {
             dispatch({ type: "FRAME_UPDATE", bodyVisible: false });
           }
@@ -479,14 +529,24 @@ export function useWorkoutEngine({
         dispatch({ type: "ERROR", message: message || "Unable to start the workout. Please retry." });
       }
     }
-  }, [safeExercise, videoRef, canvasRef, requestWakeLock, releaseRun]);
+  }, [safeExercise, requireStart, videoRef, canvasRef, requestWakeLock, releaseRun]);
+
+  const startSet = useCallback(() => {
+    const gate = framingRef.current;
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!gate || !track || track.readyState === "ended" || track.muted || document.hidden
+      || !gate.start(performance.now())) return null;
+    hasStartedRef.current = true;
+    dispatch({ type: "SET_STARTED" });
+    return new Date().toISOString();
+  }, []);
 
   const retry = useCallback(() => {
     // A pending browser permission prompt cannot be cancelled by the page.
     if (pendingCamera.current) return false;
     const completed = repCounterRef.current?.repCount ?? state.repCount;
     releaseRun(videoRef.current);
-    void initializeEngine(completed);
+    void initializeEngine(completed, true);
     return true;
   }, [initializeEngine, releaseRun, state.repCount, videoRef]);
 
@@ -522,6 +582,7 @@ export function useWorkoutEngine({
 
   return {
     state,
+    startSet,
     stopWorkout,
     resetReps,
     retry,

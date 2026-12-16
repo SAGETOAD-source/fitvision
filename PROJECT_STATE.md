@@ -8,6 +8,11 @@
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
 
+### Live First Rep · separate review candidate (2026-12-16)
+
+- The guided squat path now checks the frame after permission and waits for **Start set** before counting or timing. Squat tracking drops the unfinished cycle if tracking is interrupted; completed reps are kept. Other exercises do not use squat's standing gate.
+- See [live frame check details](design/first-rep/LIVE-FRAME-CHECK.md) and [physical-device checklist](design/first-rep/FRAMING-CHECK-RELEASE.md). This is a review branch only; real phone camera behavior is not verified here.
+
 ### Field Test 01 · homepage review candidate (2026-12-16)
 
 - Production homepage remains on `25c5a141`; this candidate is an isolated follow-up to draft PR #10 (`eae7d5c`). Do not deploy without separate approval.

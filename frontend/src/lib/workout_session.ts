@@ -18,7 +18,7 @@ export interface WorkoutSegment {
   id: string;
   exercise: ValidExerciseKey;
   reps: number;
-  startedAt: string;
+  startedAt: string | null;
   endedAt: string | null;
   saveStatus: SegmentSaveStatus;
   saveError: string | null;
@@ -49,6 +49,7 @@ export type WorkoutSessionAction =
   | { type: "PREVIOUS"; finalReps?: number; now?: string }
   | { type: "SKIP"; finalReps?: number; now?: string }
   | { type: "REPS_UPDATE"; reps: number }
+  | { type: "START_ACTIVE_SEGMENT"; segmentId: string; now: string }
   | { type: "SAVE_START"; segmentId: string }
   | { type: "SAVE_OK"; segmentId: string; workoutId?: number }
   | { type: "SAVE_FAIL"; segmentId: string; error: string }
@@ -60,6 +61,7 @@ export interface InitialWorkoutSessionOptions {
   routineQueue?: RoutineQueueItem[];
   routineGoal?: BodyGoal | null;
   routineFocus?: FocusArea | null;
+  deferStart?: boolean;
   now?: string;
 }
 
@@ -78,7 +80,7 @@ function closeActiveSegment(
   endedAt: string,
   finalReps?: number
 ): WorkoutSegment[] {
-  return segments.map((seg) => {
+  return segments.filter((seg) => seg.id !== activeSegmentId || seg.startedAt !== null).map((seg) => {
     if (seg.id !== activeSegmentId) return seg;
     if (seg.endedAt !== null) return seg;
     return {
@@ -93,7 +95,7 @@ function closeActiveSegment(
 function makeSegment(
   seq: number,
   exercise: ValidExerciseKey,
-  startedAt: string
+  startedAt: string | null
 ): WorkoutSegment {
   return {
     id: `seg-${seq}`,
@@ -110,7 +112,7 @@ function makeSegment(
 export function createInitialWorkoutSession(
   options: InitialWorkoutSessionOptions = {}
 ): WorkoutSessionState {
-  const startedAt = resolveTimestamp(options.now);
+  const startedAt = options.deferStart ? null : resolveTimestamp(options.now);
   const queue = options.routineQueue ?? [];
   const mode: SessionMode =
     options.mode === "routine" && queue.length > 0 ? "routine" : "free";
@@ -157,12 +159,24 @@ export function workoutSessionReducer(
   action: WorkoutSessionAction
 ): WorkoutSessionState {
   switch (action.type) {
+    case "START_ACTIVE_SEGMENT": {
+      if (state.status !== "active" || state.activeSegmentId !== action.segmentId) return state;
+      const current = state.segments.find((seg) => seg.id === action.segmentId);
+      if (!current || current.startedAt !== null) return state;
+      return {
+        ...state,
+        segments: state.segments.map((seg) =>
+          seg.id === action.segmentId ? { ...seg, startedAt: action.now } : seg
+        ),
+      };
+    }
+
     case "REPS_UPDATE": {
       if (state.status !== "active") return state;
       const reps = sanitizeReps(action.reps);
       let changed = false;
       const segments = state.segments.map((seg) => {
-        if (seg.id !== state.activeSegmentId) return seg;
+        if (seg.id !== state.activeSegmentId || seg.startedAt === null) return seg;
         if (seg.reps === reps) return seg;
         changed = true;
         return { ...seg, reps };
@@ -277,6 +291,7 @@ export function workoutSessionReducer(
         if (seg.id !== action.segmentId) return seg;
         // Strict at-most-once guard: only closed segments with reps > 0 that are idle or failed
         if (
+          seg.startedAt === null ||
           seg.endedAt === null ||
           seg.reps <= 0 ||
           seg.saveStatus === "saving" ||
@@ -356,7 +371,7 @@ export function getPendingSegmentsToSave(
   state: WorkoutSessionState
 ): WorkoutSegment[] {
   return state.segments.filter(
-    (s) => s.endedAt !== null && s.reps > 0 && s.saveStatus === "idle"
+    (s) => s.startedAt !== null && s.endedAt !== null && s.reps > 0 && s.saveStatus === "idle"
   );
 }
 
@@ -376,9 +391,10 @@ export function getCurrentSetNumber(state: WorkoutSessionState): number {
 }
 
 export function formatDurationSeconds(
-  startedAt: string,
+  startedAt: string | null,
   endedAt: string | null
 ): string {
+  if (startedAt === null) return "0:00";
   const startMs = Date.parse(startedAt);
   const endMs = endedAt ? Date.parse(endedAt) : Date.now();
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {

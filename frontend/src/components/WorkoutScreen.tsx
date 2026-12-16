@@ -31,6 +31,7 @@ export interface WorkoutScreenProps {
   routineFocus?: FocusArea | null;
   onBack?: () => void;
   slowLoadingTimeoutMs?: number;
+  guidedSetup?: boolean;
 }
 
 /**
@@ -87,6 +88,7 @@ export default function WorkoutScreen({
   routineFocus = null,
   onBack,
   slowLoadingTimeoutMs,
+  guidedSetup = false,
 }: WorkoutScreenProps) {
   const { user } = useOptionalAuth();
   const isAuthenticated = Boolean(user);
@@ -99,6 +101,7 @@ export default function WorkoutScreen({
       routineQueue,
       routineGoal,
       routineFocus,
+      deferStart: guidedSetup && exerciseKey === "squat" && mode === "free",
     },
     createInitialWorkoutSession
   );
@@ -137,7 +140,7 @@ export default function WorkoutScreen({
   ]);
 
   const saveSegment = useCallback(async (segment: WorkoutSegment) => {
-    if (!segment.endedAt || segment.reps <= 0) return;
+    if (!segment.startedAt || !segment.endedAt || segment.reps <= 0) return;
     if (inFlightSaveIdsRef.current.has(segment.id)) return;
 
     inFlightSaveIdsRef.current.add(segment.id);
@@ -360,6 +363,9 @@ export default function WorkoutScreen({
         onRepsChange={handleRepsChange}
         onStopRequested={handleFinishSession}
         slowLoadingTimeoutMs={slowLoadingTimeoutMs}
+        guidedSetup={guidedSetup && session.activeExercise === "squat" && session.activeSegmentId === session.segments[0]?.id}
+        onStartSet={(now) => dispatch({ type: "START_ACTIVE_SEGMENT", segmentId: session.activeSegmentId, now })}
+        onCancelSetup={onBack}
         topBarSlot={topBar}
         bottomControlsSlot={({ stopWorkout }) => (
           <div className="max-w-3xl mx-auto flex flex-col gap-3">

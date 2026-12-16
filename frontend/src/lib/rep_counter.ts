@@ -55,6 +55,11 @@ export class RepCounter {
 
   reset(): void {
     this.repCount = 0;
+    this.clearPendingMotion();
+  }
+
+  /** Discard the interrupted movement without changing completed reps. */
+  clearPendingMotion(): void {
     this.inCycle = false;
     this.pendingState = null;
     this.pendingCount = 0;

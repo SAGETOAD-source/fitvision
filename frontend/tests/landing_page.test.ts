@@ -18,46 +18,29 @@ import LandingNavbar from '../src/components/landing/LandingNavbar';
 import StaticFallback from '../src/components/motion-lab/StaticFallback';
 
 describe('Landing Page: HeroSection', () => {
-  it('renders the exact approved uppercase headline hierarchy with Lora serif accent', () => {
-    const html = renderToString(React.createElement(HeroSection));
-
-    expect(html).toContain('YOUR BODY.');
-    expect(html).toContain('YOUR DATA.');
-    expect(html).toContain('YOUR EVOLUTION.');
-    expect(html).toContain('font-serif');
-    expect(html).toContain('italic');
-  });
-
-  it('keeps one training action and a plain in-page guide link', () => {
+  it('states the product benefit and links directly to the guest squat', () => {
     const hero = document.createElement('div');
     hero.innerHTML = renderToString(React.createElement(HeroSection));
-    const primary = hero.querySelector('a[href="/routines"]');
+    expect(hero.querySelector('h1')).toHaveTextContent('Your camera counts your reps.');
+    const action = hero.querySelector('a[href="/workout?exercise=squat&setup=1"]');
+    expect(action).toHaveTextContent('Try one squat');
+    expect(action).toHaveAttribute('data-fv-button', 'true');
     expect(hero.querySelectorAll('[data-fv-button]')).toHaveLength(1);
-    expect(primary).toHaveTextContent(/start training/i);
-    expect(primary).toHaveAttribute('data-fv-button', 'true');
     expect(hero.querySelector('a[href="#workflow"]')).toHaveTextContent('How it works');
-    expect(hero.querySelectorAll('a')).toHaveLength(2);
+    expect(hero).toHaveTextContent('Camera required to train. No account needed.');
+    expect(hero).toHaveTextContent(/rep count and form cues update as you move/i);
   });
 
-  it('explains rep counting and form feedback in plain language without repeating the privacy section', () => {
-    const html = renderToString(React.createElement(HeroSection));
-    expect(html).toContain('counts your reps');
-    expect(html).toContain('form tips');
-    expect(html).not.toMatch(/computer vision|keypoints|animate-pulse|video never leaves/i);
-  });
-
-  it('shows a clearly labeled squat example with guidance registered to the same photo dimensions', () => {
+  it('labels the on-demand recording, exposes attribution, and does not preload video', () => {
     const hero = document.createElement('div');
     hero.innerHTML = renderToString(React.createElement(HeroSection));
-    const photo = hero.querySelector('img')!;
-    expect(decodeURIComponent(photo.getAttribute('src')!)).toContain('exercise-squat.png');
-    expect(photo.getAttribute('alt')).toMatch(/woman.*squat/i);
-    expect(photo.parentElement?.querySelector('svg')).toHaveAttribute(
-      'viewBox', `0 0 ${photo.getAttribute('width')} ${photo.getAttribute('height')}`
-    );
-    expect(hero).toHaveTextContent('Form preview');
-    expect(hero).toHaveTextContent('Squat');
-    expect(hero).not.toHaveTextContent(/live camera|88°|good depth/i);
+    expect(hero.querySelector('img')).toHaveAttribute('alt', expect.stringMatching(/woman.*squat/i));
+    expect(hero.querySelector('button[aria-controls="squat-recording"]')).toHaveTextContent('Watch one rep');
+    expect(hero.querySelector('#squat-recording')).not.toBeNull();
+    expect(hero.querySelector('video, source')).toBeNull();
+    expect(hero.innerHTML).not.toContain('first-rep-demo.mp4');
+    expect(hero.querySelector('figcaption')).toHaveTextContent(/Recorded tracking replay.*No camera needed/i);
+    expect(hero.querySelector('figcaption a')).toHaveAttribute('href', '/images/editorial/first-rep-demo-credit.txt');
   });
 });
 

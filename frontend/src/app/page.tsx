@@ -33,7 +33,7 @@ export default function HomePage() {
       className="min-h-screen bg-bg-base text-white antialiased flex flex-col selection:bg-brand selection:text-white"
     >
       <LandingNavbar />
-      <main id="main-content" className="flex-1 flex flex-col">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col">
         <HeroSection />
         <Marquee items={TRAINING_FEATURES} ariaLabel="Training features" />
 

@@ -440,9 +440,8 @@ export function useWorkoutEngine({
                   bodyVisible: true,
                   confirmedState: (updateRes.confirmedState || rawPred).toUpperCase(),
                   repCount: updateRes.repCount,
-                  feedback: updateRes.repCompleted
-                    ? updateRes.feedback || "Good depth!"
-                    : undefined,
+                  // A counted rep is not necessarily an assessment of form.
+                  feedback: updateRes.repCompleted ? updateRes.feedback : undefined,
                 });
               }
             } else {

@@ -77,7 +77,9 @@ export function WorkoutExerciseRunner({
     state.status === "permission_denied" || state.status === "error";
 
   return (
-    <div
+    <main
+      id="main-content"
+      tabIndex={-1}
       data-testid="workout-exercise-runner"
       data-exercise={exerciseKey}
       className="relative h-[100dvh] w-screen bg-bg-base overflow-hidden select-none flex flex-col justify-between font-sans"
@@ -352,7 +354,7 @@ export function WorkoutExerciseRunner({
           </Card>
         </div>
       )}
-    </div>
+    </main>
   );
 }
 

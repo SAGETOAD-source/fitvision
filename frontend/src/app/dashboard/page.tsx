@@ -17,7 +17,7 @@ export default function DashboardPage() {
       className="min-h-screen bg-bg-base text-white antialiased flex flex-col selection:bg-brand selection:text-white"
     >
       <LandingNavbar />
-      <main className="flex-1 flex flex-col">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col">
         <DashboardView />
       </main>
       <LandingFooter />

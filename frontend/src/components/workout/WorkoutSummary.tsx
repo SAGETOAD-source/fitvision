@@ -43,6 +43,8 @@ export function WorkoutSummary({
 
   return (
     <main
+      id="main-content"
+      tabIndex={-1}
       data-testid="workout-summary"
       className="min-h-[100dvh] w-full bg-bg-base text-white px-4 sm:px-6 py-10 sm:py-16 font-sans"
     >

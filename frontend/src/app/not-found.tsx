@@ -13,6 +13,7 @@ export default function NotFound() {
 
       <main
         id="main-content"
+        tabIndex={-1}
         className="flex-1 flex items-center justify-center px-4 sm:px-6 py-20 sm:py-28"
       >
         <Card

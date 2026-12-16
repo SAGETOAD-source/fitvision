@@ -14,6 +14,7 @@ import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useWorkoutEngine } from "../src/hooks/useWorkoutEngine";
 import * as pose from "../src/lib/pose_utils";
 import * as classifier from "../src/lib/classifier";
+import exerciseSnapshot from "../public/exercises_snapshot.json";
 
 // ============================================================
 // Types & Fake Resources
@@ -773,6 +774,58 @@ describe("useWorkoutEngine in <React.StrictMode>", () => {
     expect(engine.state.status).toBe("disconnected");
     expect(mockPlay).not.toHaveBeenCalled();
     expect(mockWakeLockRequest).not.toHaveBeenCalled();
+  });
+
+  const exerciseCases = [
+    ["squat", 10, "Good depth!"],
+    ["pushup", 10, "Good depth!"],
+    ["situp", 10, null],
+    ["pullup", 10, null],
+    ["jumpingjack", 10, null],
+    ["latpulldown", 10, null],
+    ["latpulldown", 30, "Avoid leaning back"],
+  ] as const;
+
+  it.each(exerciseCases)("counts a %s rep without inventing form feedback (torso %i)", async (exerciseKey, torso, expectedFeedback) => {
+    const config = exerciseSnapshot.exercises[exerciseKey];
+    const videoRef = React.createRef<HTMLVideoElement>();
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    let frameState = config.down_state;
+    let signals: Record<string, number> = {};
+    mockFetch.mockImplementation(async (url: string) =>
+      url.includes("exercises_snapshot.json")
+        ? { ok: true, json: async () => exerciseSnapshot }
+        : { ok: true, json: async () => ({ model: "rf_test", trees: [] }) }
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(pose, "extractSignals").mockImplementation(() => signals);
+    vi.spyOn(classifier, "predict").mockImplementation(() => frameState);
+    await act(async () => {
+      render(<Harness exerciseKey={exerciseKey} videoRef={videoRef} onEngine={e => { engine = e; }} />);
+    });
+    const video = videoRef.current!;
+    Object.defineProperty(video, "readyState", { value: 4 });
+    Object.defineProperty(video, "currentTime", { get: () => performance.now() / 1000 });
+    const frames = async (state: string, angle: number) => {
+      frameState = state;
+      signals = Object.fromEntries(Object.keys(config.signals).map(key => [key, angle]));
+      if (exerciseKey === "latpulldown") signals.torso = torso;
+      createdLandmarkers.at(-1)!.detectForVideo.mockReturnValue({ landmarks: [[{}]] });
+      await act(async () => { await vi.advanceTimersByTimeAsync(110); });
+    };
+
+    const downState = config.down_state;
+    const upState = config.up_states[0];
+    if (config.count_on === "up") {
+      await frames(downState, 60);
+      await frames(upState, 170);
+    } else {
+      await frames(upState, 170);
+      await frames(downState, 60);
+    }
+
+    expect(engine.state.repCount).toBe(1);
+    expect(engine.state.feedback).toBe(expectedFeedback);
   });
 
   it("keeps completed reps across a failed reconnect and counts the next full rep once", async () => {

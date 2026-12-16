@@ -120,7 +120,7 @@ export default function SquatProof() {
       <div ref={monitor} className="fv-field-monitor" id="squat-recording">
         {!playing ? (
           <>
-            <Image src="/images/editorial/first-rep-poster.webp" alt="Recorded squat landmarks and the result: one rep counted." width={800} height={520} sizes="(max-width: 719px) 94vw, (max-width: 1250px) 65vw, 800px" preload />
+            <Image src="/images/editorial/first-rep-poster.webp" alt="Recorded squat landmarks and the result: one rep counted." width={800} height={520} sizes="(max-width: 559px) 94vw, (max-width: 1250px) 65vw, 800px" preload />
             <button ref={trigger} type="button" onClick={open} className="fv-field-play" aria-controls="squat-recording" aria-describedby="squat-replay-status">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="m5 2 9 6-9 6z" /></svg>
               Watch one rep

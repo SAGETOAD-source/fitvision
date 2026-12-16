@@ -42,82 +42,107 @@ body {
   outline-offset: 3px;
 }
 
-/* First rep: proof of the product, not a decorative background video. */
-.fv-hero { background: #080809; scroll-margin-top: 5rem; }
-.fv-hero-content {
-  width: min(calc(100% - clamp(2rem, 8vw, 7rem)), 77rem);
+/* Field-test landing: one visible product result instead of a stock hero. */
+.fv-field {
+  --field-paper: #f2ede3;
+  --field-ink: #191817;
+  --field-quiet: #565048;
+  --field-accent: #b52f43;
+  --field-line: #c8bdb0;
+  background: var(--field-paper);
+  color: var(--field-ink);
+  scroll-margin-top: 5rem;
+}
+.fv-field-inner {
+  width: min(calc(100% - clamp(2rem,8vw,7rem)), 77rem);
   margin-inline: auto;
+  padding: clamp(3.2rem,7vw,6.75rem) 0 clamp(3rem,7vw,6rem);
   display: grid;
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0,.86fr) minmax(0,1.13fr);
   align-items: center;
-  gap: clamp(2rem, 5vw, 5rem);
-  padding-block: clamp(3rem, 7vw, 7rem);
+  gap: clamp(2rem,5.5vw,6rem);
 }
-.fv-hero-copy { min-width: 0; }
-.fv-hero-eyebrow {
-  display: inline-block;
-  color: #ff829d;
-  font-size: .73rem;
-  font-weight: 700;
-  letter-spacing: .16em;
+.fv-field-copy { min-width: 0; }
+.fv-field-edition {
+  display:flex; align-items:center; gap:.65rem;
+  margin:0 0 1.07rem;
+  font-family: ui-monospace, monospace;
+  color: #62594e; font-size:.74rem; font-weight:700; letter-spacing:.13em;
 }
-.fv-hero h1 {
-  margin-top: .85rem;
-  font-size: clamp(2.13rem, 5.9vw, 5.35rem);
-  letter-spacing: -.057em;
-  line-height: 1.02;
-  text-wrap: balance;
+.fv-field-edition span {
+  color:var(--field-accent);border:1px solid #cba6a1;border-radius:.2rem;
+  padding:.17rem .36rem;font-size:.68rem;letter-spacing:.05em;
 }
-.fv-hero h1 span { display: block; }
-.fv-hero-signature {
-  font-weight: 400;
-  letter-spacing: -.05em;
-  margin-top: .06em;
+.fv-field h1 {
+  margin:0;
+  font-family:var(--font-inter), Inter, Arial, sans-serif;
+  font-weight:820; font-size:clamp(3.25rem,7.24vw,7rem);
+  line-height:.89;letter-spacing:-.093em;
 }
-.fv-hero-copy > p {
-  margin-top: 1.2rem;
-  max-width: 30rem;
-  color: #d0ced0;
-  font-size: clamp(1rem, 1.5vw, 1.2rem);
-  line-height: 1.55;
+.fv-field-lead {
+  margin:clamp(1rem,2vw,1.6rem) 0 0;
+  max-width:34ch;color:var(--field-quiet);font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.55;
 }
-.fv-hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap: .65rem 1.3rem; margin-top: 1.45rem; }
-.fv-hero-guide { display:inline-flex; gap:.5rem; min-height:2.75rem; align-items:center; font-weight:650; font-size:.9rem; }
-.fv-hero-guide:is(:hover,:focus-visible) { color:#ff829d; }
-.fv-hero-copy > .fv-hero-disclosure { margin-top:.65rem; font-size:.83rem; color:#b6b1b5; }
-.fv-proof { margin:0; min-width:0; border:1px solid #3e343b; border-radius:.75rem; overflow:hidden; background:#111013; }
-.fv-proof-meta,.fv-proof figcaption {
-  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
-  gap:.35rem .75rem; padding:.72rem .85rem;
+.fv-field-actions {margin-top:clamp(1.25rem,2.3vw,1.75rem);}
+.fv-field-actions p {margin:.58rem 0 0;color:var(--field-quiet);font-size:.78rem;}
+.fv-field-start {
+  display:inline-flex; align-items:center; justify-content:space-between; gap:1.1rem;
+  min-height:3.1rem; padding:.68rem .95rem; border-radius:.22rem;
+  background:var(--field-accent); color:white; font-size:.91rem; font-weight:750;
 }
-.fv-proof-meta { color:#e8dfe5; font-size:.69rem; font-weight:650; letter-spacing:.14em; }
-.fv-proof-dot { display:inline-block; width:.44rem; height:.44rem; border-radius:50%; background:#ee6583; margin-right:.32rem; }
-.fv-proof-frame { position:relative; aspect-ratio: 16 / 11; background:#060606; }
-.fv-proof-poster { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 58%; }
-.fv-proof-frame::after { position:absolute; content:""; inset:0; background:linear-gradient(0deg, #060609ba, transparent 50%); pointer-events:none; }
-.fv-proof-trigger,.fv-proof-close {
-  position:absolute; z-index:2; display:inline-flex; align-items:center; justify-content:center; gap:.5rem;
-  inset:auto auto 1rem 1rem; min-height:2.75rem; padding:.45rem .85rem; border:1px solid #f1dbe2;
-  border-radius:2rem; background:#141114; color:#fff; font-size:.86rem; font-weight:675;
+.fv-field-start:hover {background:#952638;color:white;}
+.fv-field :focus-visible {outline:2px solid #a12f43;outline-offset:4px;}
+.fv-field-proof {
+  margin:0; min-width:0; overflow:hidden; border:1px solid #2f2a2c; border-radius:.56rem;
+  background:#100e12;color:#f6f1f2;box-shadow: 0 .45rem 0 rgba(58,42,40,.11);
 }
-.fv-proof-trigger svg { color:#ff829d; }
-.fv-proof-trigger:is(:hover,:focus-visible),.fv-proof-close:is(:hover,:focus-visible) { background:#313035; }
-.fv-proof figcaption { color:#c1b9bf; font-size:.75rem; }
-.fv-proof figcaption a { text-decoration:underline; text-underline-offset:.17em; }
-.fv-proof-playback { position:absolute; z-index:3; inset:0; display:grid; grid-template-rows:minmax(0,1fr) auto; background:#070709; }
-.fv-proof-playback video { width:100%; height:100%; object-fit:contain; }
-.fv-proof-close { position:static; justify-self:end; margin:.2rem .5rem .4rem; }
-.fv-proof-unavailable { padding:1rem; align-self:center; font-size:.9rem; color:#e8dfe5; }
-@media (max-width: 819px) {
-  .fv-hero-content { grid-template-columns:1fr; padding-block:2.2rem 2.75rem; gap:1.65rem; }
-  .fv-hero h1 { font-size:clamp(2.05rem, 9.5vw, 4.65rem); }
-  .fv-hero-actions { margin-top:1.05rem; }
-  .fv-hero-actions [data-fv-button] { min-height:3rem; padding-inline:1.1rem; }
-  .fv-proof-frame { aspect-ratio:16/11; }
+.fv-field-proof-head {
+  display:flex;justify-content:space-between;align-items:center;gap:.65rem;
+  padding:.7rem .9rem;border-bottom:1px solid #41343b;background:#191418;
+  font-size:.89rem;font-weight:730;
 }
-@media (max-width: 360px) {
-  .fv-hero-guide { font-size:.82rem; }
-  .fv-proof-meta,.fv-proof figcaption { padding-inline:.65rem; }
+.fv-field-proof-mode {
+  color:#ffc1cb;font:700 .67rem/1.3 ui-monospace,monospace;letter-spacing:.09em;white-space:nowrap;
+}
+.fv-field-monitor {position:relative;display:grid;place-items:center;aspect-ratio:800/520;background:#0c0b10;}
+.fv-field-monitor img,.fv-field-monitor video {display:block;width:100%;height:100%;object-fit:contain;}
+.fv-field-monitor video {position:absolute;inset:0;}
+.fv-field-play,.fv-field-close {
+  position:absolute;display:inline-flex;align-items:center;justify-content:center;gap:.47rem;
+  min-height:44px;padding:.43rem .69rem;border-radius:.23rem;border:1px solid #efd3d9;
+  background:#f8eee9;color:#26181e;font-size:.8rem;font-weight:750;
+}
+.fv-field-play {right:.7rem;bottom:.79rem;}
+.fv-field-close {right:.55rem;top:.55rem;}
+.fv-field-play:hover,.fv-field-close:hover {background:#fff8f5;}
+.fv-field-proof :focus-visible {outline-color:#ff9dae;outline-offset:2px;}
+.fv-field-media-failure {padding:1rem;max-width:30ch;color:#eee0e5;font-size:.9rem;}
+.fv-field-beats {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;list-style:none;
+  border-block:1px solid #44363d;background:#151115;
+}
+.fv-field-beats li {
+  min-width:0;border-right:1px solid #44363d;color:#c9b9c3;font-size:.73rem;font-weight:600;
+}
+.fv-field-beats button {
+  width:100%;display:flex;align-items:center;gap:.38rem;min-height:44px;padding:.4rem .63rem;text-align:left;
+}
+.fv-field-beats button:hover {background:#35202c;}
+.fv-field-beats li:last-child {border-right:0;}
+.fv-field-beats li span {color:#ef92a7;font:700 .59rem/1.1 ui-monospace,monospace;}
+.fv-field-beats li[aria-current] {background:#3c2030;color:#fff1f5;}
+.fv-field-proof-caption {display:flex;justify-content:space-between;flex-wrap:wrap;gap:.4rem .65rem;padding:.62rem .85rem;font-size:.7rem;color:#cbbec6;}
+.fv-field-proof-caption a {color:#fff2f7;text-decoration:underline;text-underline-offset:.17em;}
+@media(max-width: 859px) {
+  .fv-field-inner {grid-template-columns:minmax(0,1fr);gap:1.55rem;padding-block:2.15rem 2.5rem;}
+  .fv-field h1 {font-size:clamp(3rem,12.4vw,5.8rem);}
+  .fv-field-proof {width:min(100%,43rem);}
+  .fv-field-actions {margin-top:.95rem;}
+}
+@media(max-width: 359px) {
+  .fv-field-beats li {font-size:.64rem;}
+  .fv-field-beats button {gap:.24rem;padding-inline:.4rem;}
+  .fv-field-proof-caption {padding-inline:.6rem;}
 }
 
 /* Secondary actions in the header stay quieter than the main training action. */

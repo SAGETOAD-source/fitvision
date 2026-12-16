@@ -1,22 +1,21 @@
-import { Button } from "@/components/ui/Button";
+import Link from "next/link";
 import SquatProof from "./SquatProof";
 
 export default function HeroSection() {
   return (
-    <section id="experience" aria-labelledby="hero-heading" className="fv-hero">
-      <div className="fv-hero-content">
-        <div className="fv-hero-copy">
-          <span className="fv-hero-eyebrow">01 / BODYWEIGHT TRAINING</span>
-          <h1 id="hero-heading" className="font-display font-black">
-            <span>Your camera</span>{" "}
-            <span className="fv-hero-signature font-serif italic">counts your reps.</span>
-          </h1>
-          <p>Try a squat and see your rep count and form cues update as you move.</p>
-          <div className="fv-hero-actions">
-            <Button size="lg" href="/workout?exercise=squat&setup=1">Try one squat</Button>
-            <a className="fv-hero-guide" href="#workflow">How it works <span aria-hidden="true">↓</span></a>
+    <section id="experience" aria-labelledby="hero-heading" className="fv-field">
+      <div className="fv-field-inner">
+        <div className="fv-field-copy">
+          <p className="fv-field-edition"><span aria-hidden="true">F / 01</span> CAMERA TRAINING</p>
+          <h1 id="hero-heading">Train.<br />We’ll count.</h1>
+          <p className="fv-field-lead">Your camera counts reps and gives you form cues as you move. No wearable needed.</p>
+          <div className="fv-field-actions">
+            <Link className="fv-field-start" href="/workout?exercise=squat&setup=1">
+              Try one squat
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </Link>
+            <p>Camera needed to train. No account required.</p>
           </div>
-          <p className="fv-hero-disclosure">Camera required to train. No account needed.</p>
         </div>
         <SquatProof />
       </div>

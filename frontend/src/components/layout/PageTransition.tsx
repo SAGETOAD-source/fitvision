@@ -118,7 +118,7 @@ export function getDestinationMeta(destinationUrl: string): TransitionDestinatio
 
 /**
  * Pure transition eligibility helper:
- * - Plays for every internal route change including entering and leaving /workout.
+ * - Skips the curtain when starting a workout so camera setup can begin promptly.
  * - Uses short 150ms opacity fade under prefers-reduced-motion: reduce.
  * - Skips invalid/external paths and identical pathnames without query change.
  */
@@ -127,8 +127,10 @@ export function getTransitionMode({
   targetPath,
   prefersReducedMotion,
 }: PageTransitionRuleInput): TransitionMode {
-  if (!targetPath || !targetPath.startsWith("/")) return "none";
+  if (!targetPath || !targetPath.startsWith("/") || targetPath.startsWith("//")) return "none";
   if (currentPath === targetPath) return "none";
+  const destination = targetPath.split(/[?#]/, 1)[0].replace(/\/$/, "");
+  if (destination === "/workout") return "none";
   return prefersReducedMotion ? "fade" : "sweep";
 }
 
@@ -856,7 +858,13 @@ export function PageTransition() {
         prefersReducedMotion,
       });
 
-      if (mode === "none") return;
+      const destination = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      if (mode === "none") {
+        // Keep normal client-side routing even when there is no animation.
+        e.preventDefault();
+        void startTransition(destination);
+        return;
+      }
 
       e.preventDefault();
 
@@ -875,7 +883,6 @@ export function PageTransition() {
           ? TRANSITION_MOBILE_TAP_LEAD_MS
           : 0;
 
-      const destination = `${parsed.pathname}${parsed.search}${parsed.hash}`;
       void startTransition(destination, { tapLeadMs });
     };
 

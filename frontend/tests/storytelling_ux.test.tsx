@@ -116,7 +116,7 @@ describe("Storytelling UX & Visual Polish", () => {
     expect(page.querySelector('a[href="/"]')).toBeInTheDocument();
   });
 
-  it("PageTransition intercepts /routines and /workout links, shows 3 rounded layers + dot-matrix title until reveal, guards double clicks, popstate, #, external, Ctrl+click, mobile tap lead, reduced fade, and failure recovery", async () => {
+  it("PageTransition opens /workout directly, intercepts /routines links, shows 3 rounded layers + dot-matrix title until reveal, guards double clicks, popstate, #, external, Ctrl+click, mobile tap lead, reduced fade, and failure recovery", async () => {
     vi.useFakeTimers();
 
     function LogoutFailHarness() {
@@ -195,14 +195,12 @@ describe("Storytelling UX & Visual Polish", () => {
     });
     expect(screen.queryByTestId("page-transition-overlay")).not.toBeInTheDocument();
 
-    // 3. Entering /workout plays transition with WORKOUT headline
+    // 3. Entering /workout pushes immediately without mounting a curtain.
     mockPush.mockClear();
     fireEvent.click(screen.getByText("Direct Squat"));
-    expect(screen.getByTestId("page-transition-headline")).toHaveTextContent("WORKOUT");
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(TRANSITION_COVER_IN_MS);
-    });
+    expect(mockPush).toHaveBeenCalledOnce();
     expect(mockPush).toHaveBeenCalledWith("/workout?exercise=squat");
+    expect(screen.queryByTestId("page-transition-overlay")).not.toBeInTheDocument();
 
     // Browser Back/Forward (popstate) immediately clears active cover so screen is never stuck
     fireEvent(window, new PopStateEvent("popstate"));

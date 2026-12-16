@@ -18,46 +18,26 @@ import LandingNavbar from '../src/components/landing/LandingNavbar';
 import StaticFallback from '../src/components/motion-lab/StaticFallback';
 
 describe('Landing Page: HeroSection', () => {
-  it('renders the exact approved uppercase headline hierarchy with Lora serif accent', () => {
-    const html = renderToString(React.createElement(HeroSection));
-
-    expect(html).toContain('YOUR BODY.');
-    expect(html).toContain('YOUR DATA.');
-    expect(html).toContain('YOUR EVOLUTION.');
-    expect(html).toContain('font-serif');
-    expect(html).toContain('italic');
-  });
-
-  it('keeps one training action and a plain in-page guide link', () => {
+  it('states the benefit and keeps the clearly labeled path to a guest workout', () => {
     const hero = document.createElement('div');
     hero.innerHTML = renderToString(React.createElement(HeroSection));
-    const primary = hero.querySelector('a[href="/routines"]');
-    expect(hero.querySelectorAll('[data-fv-button]')).toHaveLength(1);
-    expect(primary).toHaveTextContent(/start training/i);
-    expect(primary).toHaveAttribute('data-fv-button', 'true');
-    expect(hero.querySelector('a[href="#workflow"]')).toHaveTextContent('How it works');
-    expect(hero.querySelectorAll('a')).toHaveLength(2);
+    expect(hero.querySelector('h1')).toHaveTextContent(/Train.*We’ll count/);
+    expect(hero.querySelector('a[href="/workout?exercise=squat&setup=1"]')).toHaveTextContent('Try one squat');
+    expect(hero).toHaveTextContent('Camera needed to train. No account required.');
+    expect(hero).toHaveTextContent(/camera counts reps and gives you form cues/i);
   });
 
-  it('explains rep counting and form feedback in plain language without repeating the privacy section', () => {
-    const html = renderToString(React.createElement(HeroSection));
-    expect(html).toContain('counts your reps');
-    expect(html).toContain('form tips');
-    expect(html).not.toMatch(/computer vision|keypoints|animate-pulse|video never leaves/i);
-  });
-
-  it('shows a clearly labeled squat example with guidance registered to the same photo dimensions', () => {
+  it('puts a truthful counted-rep poster on the first screen without loading video', () => {
     const hero = document.createElement('div');
     hero.innerHTML = renderToString(React.createElement(HeroSection));
-    const photo = hero.querySelector('img')!;
-    expect(decodeURIComponent(photo.getAttribute('src')!)).toContain('exercise-squat.png');
-    expect(photo.getAttribute('alt')).toMatch(/woman.*squat/i);
-    expect(photo.parentElement?.querySelector('svg')).toHaveAttribute(
-      'viewBox', `0 0 ${photo.getAttribute('width')} ${photo.getAttribute('height')}`
-    );
-    expect(hero).toHaveTextContent('Form preview');
-    expect(hero).toHaveTextContent('Squat');
-    expect(hero).not.toHaveTextContent(/live camera|88°|good depth/i);
+    expect(hero.querySelector('img')).toHaveAttribute('alt', expect.stringMatching(/one rep counted/i));
+    expect(hero.querySelector('button[aria-controls="squat-recording"]')).toHaveTextContent('Watch one rep');
+    expect(hero.querySelector('#squat-recording')).not.toBeNull();
+    expect(hero.querySelector('video, source')).toBeNull();
+    expect(hero.innerHTML).not.toContain('first-rep-demo.mp4');
+    expect(hero.querySelector('figcaption')).toHaveTextContent(/Recorded tracking replay.*Camera is off/i);
+    expect(hero.querySelector('figcaption a')).toHaveAttribute('href', '/images/editorial/first-rep-demo-credit.txt');
+    expect(hero.querySelector('[aria-current="step"]')).toHaveTextContent('Rep counted');
   });
 });
 
@@ -66,6 +46,11 @@ describe('Landing Page: home and privacy', () => {
     const page = document.createElement('div');
     page.innerHTML = renderToString(React.createElement(HomePage));
     expect(page.querySelector('#motion-lab, #architecture')).toBeNull();
+    expect(page.querySelector('#privacy')).toHaveTextContent('Whole body in view');
+    expect(page.querySelector('#privacy')).toHaveTextContent('Framing illustration');
+    expect(page).not.toHaveTextContent('FIND YOUR FORM');
+    expect(page.querySelector('[aria-label="Training features"]')).toBeNull();
+
     expect(page.querySelector('header a[href="/motion-lab"]')).not.toBeNull();
     expect(page.querySelector('footer a[href="/motion-lab"]')).not.toBeNull();
     const anchors = page.querySelectorAll<HTMLAnchorElement>('a[href^="#"], a[href^="/#"]');
@@ -74,7 +59,7 @@ describe('Landing Page: home and privacy', () => {
       expect(page.querySelector(anchor.hash), anchor.hash).not.toBeNull();
     }
     expect(page).not.toHaveTextContent(/TODO|getUserMedia|decision trees?|debounce|kinematic|vector|pipeline|architecture|mannequin/i);
-    expect(page.textContent?.match(/video never leaves your device/gi)).toHaveLength(1);
+    expect(page.querySelectorAll('#privacy')).toHaveLength(1);
     expect(page.textContent?.match(/video stays on your device/gi)).toHaveLength(1);
     expect(page.querySelector('footer')).toHaveTextContent('Your video stays on your device.');
   });

@@ -19,6 +19,8 @@ function WorkoutContent() {
   const { transitionPush } = usePageTransition();
 
   const exerciseParam = searchParams.get("exercise") || "squat";
+  const guidedSquat = exerciseParam === "squat" && searchParams.get("setup") === "1";
+  const [cameraRequested, setCameraRequested] = useState(false);
   const isRoutineMode = searchParams.get("routine") === "1";
   const rawGoal = searchParams.get("goal");
   const rawFocus = searchParams.get("focus");
@@ -77,19 +79,19 @@ function WorkoutContent() {
   if (isRoutineMode) {
     if (routineLoading) {
       return (
-        <div className="h-[100dvh] w-screen bg-bg-base text-white flex items-center justify-center p-6">
+        <main id="main-content" tabIndex={-1} className="h-[100dvh] w-screen bg-bg-base text-white flex items-center justify-center p-6">
           <LoadingSpinner
             size="lg"
             label="Loading routine exercises..."
             showLabel
           />
-        </div>
+        </main>
       );
     }
 
     if (routineError || !routineQueue || routineQueue.length === 0) {
       return (
-        <main className="min-h-[100dvh] w-full bg-bg-base text-white flex items-center justify-center p-6">
+        <main id="main-content" tabIndex={-1} className="min-h-[100dvh] w-full bg-bg-base text-white flex items-center justify-center p-6">
           <Card variant="default" padding="lg" className="max-w-md w-full space-y-5">
             <SectionLabel>Routine Mode</SectionLabel>
             <h1 className="font-display text-2xl font-black uppercase tracking-tight text-white">
@@ -129,6 +131,27 @@ function WorkoutContent() {
     );
   }
 
+  if (guidedSquat && !cameraRequested) {
+    return (
+      <main id="main-content" tabIndex={-1} className="min-h-[100dvh] bg-bg-base text-white grid place-items-center p-4 sm:p-8">
+        <Card variant="default" padding="lg" className="w-full max-w-xl space-y-5">
+          <SectionLabel>FitVision / First rep</SectionLabel>
+          <h1 className="font-display text-3xl sm:text-5xl font-black tracking-tight">Set up for one squat.</h1>
+          <ol className="space-y-2 list-decimal list-inside text-sm sm:text-base text-text-muted">
+            <li>Set your phone or laptop beside you, facing your side.</li>
+            <li>Step back until your head and feet fit in the frame.</li>
+            <li>Start when you’re ready. Move at your own pace.</li>
+          </ol>
+          <p className="text-sm text-text-muted">No account needed. The camera stays off until you start, and your video stays on this device.</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Button variant="primary" size="md" onClick={() => setCameraRequested(true)}>Start camera</Button>
+            <Button variant="secondary" size="md" href="/">Back to FitVision</Button>
+          </div>
+        </Card>
+      </main>
+    );
+  }
+
   return (
     <WorkoutScreen
       mode="free"
@@ -144,9 +167,9 @@ export default function WorkoutPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-[100dvh] w-screen bg-bg-base text-white flex items-center justify-center">
+        <main id="main-content" tabIndex={-1} className="h-[100dvh] w-screen bg-bg-base text-white flex items-center justify-center">
           <LoadingSpinner size="lg" label="Loading live workout..." />
-        </div>
+        </main>
       }
     >
       <WorkoutContent />

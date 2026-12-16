@@ -1,0 +1,133 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+
+const beats = [
+  { label: "In frame", time: 0 },
+  { label: "Lower", time: 2.42 },
+  { label: "Rep counted", time: 3.94 },
+] as const;
+
+function beatAt(time: number) {
+  return time >= beats[2].time ? 2 : time >= beats[1].time ? 1 : 0;
+}
+
+export default function SquatProof() {
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [beat, setBeat] = useState(2);
+  const video = useRef<HTMLVideoElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const restore = useRef(false);
+  const autoplay = useRef(false);
+  const pendingSeek = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!playing) {
+      if (restore.current) {
+        restore.current = false;
+        trigger.current?.focus();
+      }
+      return;
+    }
+    if (failed) {
+      close.current?.focus();
+      return;
+    }
+    if (autoplay.current) {
+      const active = video.current;
+      active?.focus();
+      void active?.play().catch(() => { /* Native controls remain available. */ });
+    }
+  }, [playing, failed]);
+
+  function open() {
+    autoplay.current = true;
+    pendingSeek.current = null;
+    setFailed(false);
+    setBeat(0);
+    setPlaying(true);
+  }
+
+  function inspect(index: number) {
+    const time = beats[index].time + (index === 2 ? 0.36 : 0);
+    const active = video.current;
+    autoplay.current = false;
+    setBeat(index);
+    if (active && active.readyState >= 1) {
+      active.pause();
+      active.currentTime = time;
+      return;
+    }
+    pendingSeek.current = time;
+    setFailed(false);
+    setPlaying(true);
+  }
+
+  function dismiss() {
+    restore.current = true;
+    pendingSeek.current = null;
+    video.current?.pause();
+    setPlaying(false);
+    setBeat(2);
+  }
+
+  return (
+    <figure className="fv-field-proof" aria-labelledby="fv-field-proof-title">
+      <header className="fv-field-proof-head">
+        <span id="fv-field-proof-title">One squat, tracked</span>
+        <span className="fv-field-proof-mode">REPLAY / 01</span>
+      </header>
+      <div className="fv-field-monitor" id="squat-recording">
+        {!playing ? (
+          <>
+            <Image src="/images/editorial/first-rep-poster.webp" alt="Recorded squat landmarks and the result: one rep counted." width={800} height={520} sizes="(max-width: 860px) 94vw, 620px" preload />
+            <button ref={trigger} type="button" onClick={open} className="fv-field-play" aria-controls="squat-recording">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="m5 2 9 6-9 6z" /></svg>
+              Watch one rep
+            </button>
+          </>
+        ) : (
+          <>
+            {failed ? (
+              <p role="status" className="fv-field-media-failure">The replay couldn’t load. You can still try a squat.</p>
+            ) : (
+              <video
+                ref={video}
+                controls
+                muted
+                playsInline
+                preload="metadata"
+                tabIndex={0}
+                src="/images/editorial/first-rep-demo.mp4"
+                aria-label="Silent replay of recorded squat tracking, from setup to one rep counted"
+                onLoadedMetadata={(event) => {
+                  if (pendingSeek.current === null) return;
+                  event.currentTarget.currentTime = pendingSeek.current;
+                  pendingSeek.current = null;
+                }}
+                onTimeUpdate={(event) => setBeat(beatAt(event.currentTarget.currentTime))}
+                onSeeked={(event) => setBeat(beatAt(event.currentTarget.currentTime))}
+                onError={() => setFailed(true)}
+              />
+            )}
+            <button ref={close} type="button" onClick={dismiss} className="fv-field-close" aria-label="Close squat replay">Close replay</button>
+          </>
+        )}
+      </div>
+      <ol className="fv-field-beats" aria-label="Stages in the recorded rep">
+        {beats.map((step, i) => (
+          <li key={step.label} aria-current={i === beat ? "step" : undefined}>
+            <button type="button" onClick={() => inspect(i)} aria-controls="squat-recording"><span aria-hidden="true">0{i + 1}</span>{step.label}</button>
+          </li>
+        ))}
+      </ol>
+      <figcaption className="fv-field-proof-caption">
+        <span>Recorded tracking replay. Camera is off.</span>
+        <a href="/images/editorial/first-rep-demo-credit.txt">How it’s measured</a>
+      </figcaption>
+    </figure>
+  );
+}

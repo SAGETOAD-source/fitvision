@@ -1,0 +1,10 @@
+FitVision / First rep
+This silent visualization replays landmarks and an actual rep-counter event
+computed from FitVision's recorded squat fixture. It is not a live camera feed
+or a model-accuracy demonstration. Original video frames and audio are not included.
+
+Source: FitVision raw_videos/squat.mp4 at revision 0c5559e1af8c0643052b8213e4f8f393b636e74e.
+The sample was analyzed using the project's MediaPipe pose model, exercise
+configuration, Random Forest and RepCounter; one recorded repetition was
+selected. The displayed counter resets to zero at the start of the selected
+segment. It increments only on the logged completion event.

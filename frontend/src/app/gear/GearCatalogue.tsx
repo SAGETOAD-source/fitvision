@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useOptionalAuth } from "@/components/auth/AuthProvider";
 import {
-  CATEGORIES, CURRENCIES, checkoutDestination, formatPrice, parsePriceMinor,
-  type Category, type Currency, type Listing, type ListingInput, type Seller, type SellerListing,
+  CATEGORIES, CURRENCIES, REPORT_REASONS, checkoutDestination, formatPrice, parsePriceMinor,
+  type Category, type Currency, type Listing, type ListingInput, type Seller, type SellerListing, type ReportReason,
 } from "./gearData";
 import styles from "./gear.module.css";
 
@@ -33,7 +33,7 @@ async function gearRequest<T>(path: string, options?: RequestInit): Promise<T> {
   return data as T;
 }
 
-function ListingTile({ listing }: { listing: Listing }) {
+function ListingTile({ listing, canReport, authLoading }: { listing: Listing; canReport: boolean; authLoading: boolean }) {
   const merchant = checkoutDestination(listing.merchant_url);
   return (
     <article className={styles.tile}>
@@ -50,8 +50,75 @@ function ListingTile({ listing }: { listing: Listing }) {
           <small>{merchant.hostname} · opens in a new tab</small>
         </a>
       ) : <p className={styles.sellerName}>Seller link unavailable.</p>}
+      {!authLoading && (canReport ? <ReportListing listing={listing} /> : <Link className={styles.textLink} href="/login?next=%2Fgear">Sign in to report listing</Link>)}
     </article>
   );
+}
+
+function ReportListing({ listing }: { listing: Listing }) {
+  const [open, setOpen] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const toggle = useRef<HTMLButtonElement>(null);
+  const reason = useRef<HTMLSelectElement>(null);
+  const pending = useRef(false);
+
+  useEffect(() => { if (open) reason.current?.focus(); }, [open]);
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
+    const values = new FormData(event.currentTarget);
+    const selected = String(values.get("reason"));
+    if (!Object.prototype.hasOwnProperty.call(REPORT_REASONS, selected)) return;
+    const note = String(values.get("note") ?? "").trim();
+    setError("");
+    setBusy(true);
+    pending.current = true;
+    try {
+      const response = await fetch(`/api/gear/listings/${listing.id}/reports`, {
+        method: "POST", cache: "no-store", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: selected as ReportReason, ...(note ? { note } : {}) }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || body?.status !== "received") {
+        if (response.status === 401) throw new Error("Sign in again before reporting.");
+        if (response.status === 429) throw new Error("Too many reports. Wait before trying again.");
+        if (response.status === 404) throw new Error("This listing is no longer available.");
+        throw new Error("Could not confirm your report. Please try again.");
+      }
+      setOpen(false);
+      setSent(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not confirm your report.");
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <div className={styles.report}>
+    <button className={styles.control} type="button" ref={toggle} aria-expanded={open} aria-controls={`listing-report-${listing.id}`}
+      aria-label={`Report listing: ${listing.title}`} disabled={busy || sent} onClick={() => { setError(""); setOpen(value => !value); }}>Report listing</button>
+    <div id={`listing-report-${listing.id}`} hidden={!open}>
+      {open && <form aria-label={`Report ${listing.title}`} onSubmit={send} className={styles.reportForm}>
+        <p className={styles.sellerName}>FitVision reviews this privately. The seller does not receive your report. Leave out payment details and passwords.</p>
+        <label>Reason<select name="reason" ref={reason} defaultValue="" required>
+          <option disabled value="">Choose a reason</option>
+          {Object.entries(REPORT_REASONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>
+        <label>Optional note<textarea name="note" maxLength={500} rows={3} placeholder="What should FitVision review?" /></label>
+        {error && <p role="alert">{error}</p>}
+        <div className={styles.actions}>
+          <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Sending…" : "Send report"}</button>
+          <button type="button" className={styles.control} disabled={busy} onClick={() => { setOpen(false); toggle.current?.focus(); }}>Cancel report</button>
+        </div>
+      </form>}
+    </div>
+    <div role="status">{sent ? "Report received. Thanks for letting us know." : ""}</div>
+  </div>;
 }
 
 function ListingForm({ item, busy, onSave, onCancel }: {
@@ -169,6 +236,8 @@ function SellerDashboard({ onCatalogueChange }: { onCatalogueChange: () => void 
     ? <div role="alert"><p>{accountError}</p><button type="button" className={styles.control} onClick={() => { setError(null); setRevision(n => n + 1); }}>Try again</button></div>
     : <p role="status">Loading your seller dashboard…</p>;
 
+  if (!account.enabled && account.enrollment_open === false) return <p>New seller registration is currently closed.</p>;
+
   function saveName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const display_name = String(new FormData(event.currentTarget).get("display_name")).trim();
@@ -201,13 +270,13 @@ function SellerDashboard({ onCatalogueChange }: { onCatalogueChange: () => void 
                 <li key={item.id}>
                   <div className={styles.managerHead}>
                     <strong>{item.title}</strong>
-                    <span className={styles.kicker}>{item.active ? "Published" : "Hidden"}</span>
+                    <span className={styles.kicker}>{item.moderation_held ? "Hidden by FitVision review" : item.active ? "Published" : "Hidden"}</span>
                   </div>
                   {editing === item.id ? <ListingForm key={item.id} item={item} busy={busy} onCancel={() => setEditing(null)}
                     onSave={values => void mutate(path, "PATCH", values, "Listing updated.", item.id)} /> : (
                     <div className={styles.actions}>
                       <button className={styles.control} type="button" disabled={busy} onClick={() => { setEditing(item.id); setRemoving(null); }}>Edit <span className="sr-only">{item.title}</span></button>
-                      <button className={styles.control} type="button" disabled={busy}
+                      <button className={styles.control} type="button" disabled={busy || !!item.moderation_held}
                         onClick={() => void mutate(path, "PATCH", { active: !item.active }, item.active ? "Listing hidden." : "Listing published.", item.id)}>
                         {item.active ? "Hide" : "Publish"} <span className="sr-only">{item.title}</span>
                       </button>
@@ -234,7 +303,7 @@ function SellerDashboard({ onCatalogueChange }: { onCatalogueChange: () => void 
 }
 
 export default function GearCatalogue() {
-  const { user } = useOptionalAuth();
+  const { user, isLoading } = useOptionalAuth();
   const [category, setCategory] = useState<Category | "">("");
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -276,7 +345,7 @@ export default function GearCatalogue() {
         </div>
         {current === null ? <div className={styles.empty} role="status">Loading listed gear…</div>
           : current.error ? <div className={styles.empty} role="alert"><p>{current.error}</p><button type="button" className={styles.control} onClick={refresh}>Try again</button></div>
-          : listings.length ? <div className={styles.grid}>{listings.map(listing => <ListingTile listing={listing} key={listing.id}/>)}</div>
+          : listings.length ? <div className={styles.grid}>{listings.map(listing => <ListingTile listing={listing} key={`${user?.id ?? "guest"}:${listing.id}`} canReport={!!user} authLoading={isLoading} />)}</div>
           : <div className={styles.empty}><strong>{category || page ? "No listings found here." : "Nothing on the shelf yet."}</strong>
               <p>{category || page ? "Choose another category or go back a page." : "Listings will appear here when an independent seller publishes their gear."}</p>
             </div>}

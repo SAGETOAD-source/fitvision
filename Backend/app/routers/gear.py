@@ -7,14 +7,17 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.auth.dependencies import get_current_user
+from app.config import get_settings
 from app.db.database import get_session
-from app.db.gear_models import GearListing, GearSeller
+from app.db.gear_models import GearListing, GearReport, GearSeller, lock_listing
 from app.db.models import User
 from app.rate_limit import limiter
+from app.routers.gear_moderation import router as moderation_router
 
 router = APIRouter(prefix="/gear", tags=["gear"])
 CATEGORIES = Literal["weights", "bands", "mats", "accessories", "other"]
@@ -116,6 +119,7 @@ class PublicListing(BaseModel):
 
 class SellerListing(PublicListing):
     active: bool
+    moderation_held: bool
 
 
 class CatalogueResponse(BaseModel):
@@ -124,6 +128,7 @@ class CatalogueResponse(BaseModel):
 
 class SellerResponse(BaseModel):
     enabled: bool
+    enrollment_open: bool
     display_name: str | None
     listings: list[SellerListing]
 
@@ -137,7 +142,7 @@ def _public(row: GearListing, display_name: str) -> PublicListing:
 
 
 def _private(row: GearListing, display_name: str) -> SellerListing:
-    return SellerListing(**_public(row, display_name).model_dump(), active=row.active)
+    return SellerListing(**_public(row, display_name).model_dump(), active=row.active, moderation_held=row.moderation_held)
 
 
 def _require_seller(db: Session, user: User) -> GearSeller:
@@ -148,9 +153,7 @@ def _require_seller(db: Session, user: User) -> GearSeller:
 
 
 def _own_listing(db: Session, seller: GearSeller, listing_id: int) -> GearListing:
-    row = db.exec(
-        select(GearListing).where(GearListing.id == listing_id, GearListing.seller_id == seller.user_id)
-    ).first()
+    row = lock_listing(db, listing_id, seller_id=seller.user_id)
     if not row:
         raise HTTPException(status_code=404, detail="Listing not found.")
     return row
@@ -159,7 +162,10 @@ def _own_listing(db: Session, seller: GearSeller, listing_id: int) -> GearListin
 def _seller_view(db: Session, user: User) -> SellerResponse:
     seller = db.get(GearSeller, user.id)
     if not seller:
-        return SellerResponse(enabled=False, display_name=None, listings=[])
+        return SellerResponse(
+            enabled=False, enrollment_open=get_settings().gear_seller_enrollment_open,
+            display_name=None, listings=[],
+        )
     rows = db.exec(
         select(GearListing)
         .where(GearListing.seller_id == seller.user_id)
@@ -167,7 +173,7 @@ def _seller_view(db: Session, user: User) -> SellerResponse:
         .limit(MAX_LISTINGS)
     ).all()
     return SellerResponse(
-        enabled=True, display_name=seller.display_name,
+        enabled=True, enrollment_open=get_settings().gear_seller_enrollment_open, display_name=seller.display_name,
         listings=[_private(row, seller.display_name) for row in rows],
     )
 
@@ -185,7 +191,7 @@ def catalogue(
         select(GearListing, GearSeller.display_name)
         .join(GearSeller, GearSeller.user_id == GearListing.seller_id)
         .join(User, User.id == GearSeller.user_id)
-        .where(GearListing.active.is_(True), User.is_active.is_(True))
+        .where(GearListing.active.is_(True), GearListing.moderation_held.is_(False), User.is_active.is_(True))
     )
     if category:
         statement = statement.where(GearListing.category == category)
@@ -206,6 +212,8 @@ def enable_or_rename_seller(request: Request, values: SellerInput, user: Auth, d
     if seller:
         seller.display_name = values.display_name
     else:
+        if not get_settings().gear_seller_enrollment_open:
+            raise HTTPException(status_code=403, detail="New seller enrollment is closed.")
         seller = GearSeller(user_id=user.id, display_name=values.display_name)
     db.add(seller)
     try:
@@ -252,6 +260,12 @@ def edit_listing(request: Request, listing_id: ListingID, values: ListingPatch, 
 @limiter.limit("30/minute")
 def remove_listing(request: Request, listing_id: ListingID, user: Auth, db: DB):
     seller = _require_seller(db, user)
-    db.delete(_own_listing(db, seller, listing_id))
+    listing = _own_listing(db, seller, listing_id)
+    # Keep historical snapshots even on local databases with FK enforcement disabled.
+    db.exec(sa.update(GearReport).where(GearReport.listing_id == listing.id).values(listing_id=None))
+    db.delete(listing)
     db.commit()
     return Response(status_code=204)
+
+
+router.include_router(moderation_router)

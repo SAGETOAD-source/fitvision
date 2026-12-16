@@ -8,6 +8,10 @@
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
 
+### Gear safety review · draft (2026-12-17)
+
+The gear draft adds buyer reports, an explicitly allowlisted moderator queue, independent listing holds and resolution history. No moderator was granted access and no seller signup, merchant contact or deployment was authorized. See [moderation workflow and rollout checks](design/GEAR-MODERATION.md).
+
 ### Coach workspace and gear · review draft (2026-12-17)
 
 The coach workspace adds invite-only pairing, assigned workouts, weekly progress, explicit check-ins and paired text chat. Gear adds an account-bound seller catalogue and external merchant handoff. No payment, physical-device assessment, public moderation rollout or production migration/deployment is implied. See [design and release gates](design/COACH-AND-GEAR.md).

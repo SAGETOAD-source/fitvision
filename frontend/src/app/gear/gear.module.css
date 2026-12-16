@@ -122,3 +122,13 @@
   .form { grid-template-columns: minmax(0, 1fr); }
   .seller > div, .seller > p { padding: .85rem; }
 }
+
+.report { border-top: 1px solid var(--home-rule); padding-top: .7rem; overflow-wrap: anywhere; }
+.reportForm { display: grid; gap: .65rem; margin-block: .75rem; }
+.reportForm > p { margin: 0; }
+.queue { max-width: 62rem; margin-block: 1.4rem; }
+.queueItem { border-top: 1px solid var(--home-rule); padding-block: 1.1rem; overflow-wrap: anywhere; display: grid; gap: .5rem; }
+.queueItem h3 { font-size: 1.15rem; font-weight: 750; }
+.queueDomain { font-family: ui-monospace, monospace; color: var(--home-text); overflow-wrap: anywhere; }
+.queueNote { white-space: pre-wrap; }
+.queueActions { display: grid; gap: .65rem; }

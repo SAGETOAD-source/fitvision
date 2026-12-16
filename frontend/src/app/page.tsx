@@ -7,6 +7,7 @@ import ExercisesSection from "@/components/landing/ExercisesSection";
 import ReturnLoopSection from "@/components/landing/ReturnLoopSection";
 import CtaSection from "@/components/landing/CtaSection";
 import LandingFooter from "@/components/landing/LandingFooter";
+import { landingThemeBoot } from "@/components/landing/landingThemePreference";
 import "./fitvision-edition.css";
 
 export const metadata: Metadata = {
@@ -19,9 +20,11 @@ export default function HomePage() {
   return (
     <div
       id="top"
-      className="min-h-screen bg-bg-base text-white antialiased flex flex-col selection:bg-brand selection:text-white"
+      suppressHydrationWarning
+      className="fv-home min-h-screen bg-bg-base text-white antialiased flex flex-col selection:bg-brand selection:text-white"
     >
-      <LandingNavbar />
+      <script dangerouslySetInnerHTML={{ __html: landingThemeBoot }} />
+      <LandingNavbar showTheme />
       <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col fv-editorial">
         <HeroSection />
         <RepEvidenceSection />

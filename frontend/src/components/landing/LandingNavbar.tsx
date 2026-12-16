@@ -5,9 +5,10 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { MenuOverlay } from "@/components/layout/MenuOverlay";
 import { usePageTransition } from "@/components/layout/PageTransition";
+import { LandingThemeToggle } from "./LandingTheme";
 import { useOptionalAuth } from "@/components/auth/AuthProvider";
 
-export default function LandingNavbar() {
+export default function LandingNavbar({ showTheme = false }: { showTheme?: boolean } = {}) {
   const [pathname, setPathname] = useState("/");
   const { user, logout } = useOptionalAuth();
   const { transitionPush, cancelTransition } = usePageTransition();
@@ -300,66 +301,69 @@ export default function LandingNavbar() {
             </Link>
           </nav>
 
-          {/* Right (Desktop): Signature CTA + Circular Menu Trigger */}
-          <div className="hidden md:flex items-center gap-3 shrink-0">
-            <Button variant="primary" size="sm" href="/routines">
-              START TRAINING
-            </Button>
-            <button
-              ref={desktopMenuBtnRef}
-              type="button"
-              onClick={() => openMenu("desktop")}
-              aria-expanded={menuOpen}
-              aria-controls="site-menu-overlay"
-              aria-label="Open navigation menu"
-              data-testid="navbar-menu-button-desktop"
-              className="fv-btn-interactive w-11 h-11 rounded-full bg-surface border border-white/30 hover:border-accent hover:bg-brand text-white inline-flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base cursor-pointer shrink-0"
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.2}
-                aria-hidden="true"
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {showTheme && <LandingThemeToggle />}
+            {/* Right (Desktop): Signature CTA + Circular Menu Trigger */}
+            <div className="hidden md:flex items-center gap-3 shrink-0">
+              <Button variant="primary" size="sm" href="/routines">
+                START TRAINING
+              </Button>
+              <button
+                ref={desktopMenuBtnRef}
+                type="button"
+                onClick={() => openMenu("desktop")}
+                aria-expanded={menuOpen}
+                aria-controls="site-menu-overlay"
+                aria-label="Open navigation menu"
+                data-testid="navbar-menu-button-desktop"
+                className="fv-btn-interactive w-11 h-11 rounded-full bg-surface border border-white/30 hover:border-accent hover:bg-brand text-white inline-flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base cursor-pointer shrink-0"
               >
-                <path strokeLinecap="round" d="M4 8h16M4 16h16" />
-              </svg>
-              <span className="font-display text-[7px] font-bold uppercase tracking-widest leading-none">
-                MENU
-              </span>
-            </button>
-          </div>
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" d="M4 8h16M4 16h16" />
+                </svg>
+                <span className="font-display text-[7px] font-bold uppercase tracking-widest leading-none">
+                  MENU
+                </span>
+              </button>
+            </div>
 
-          {/* Right (Mobile): Compact Signature CTA + Circular Menu Trigger */}
-          <div className="flex md:hidden items-center gap-2 shrink-0">
-            <Button variant="primary" size="sm" href="/routines">
-              TRAIN
-            </Button>
-            <button
-              ref={mobileMenuBtnRef}
-              type="button"
-              onClick={() => openMenu("mobile")}
-              aria-expanded={menuOpen}
-              aria-controls="site-menu-overlay"
-              aria-label="Open navigation menu"
-              data-testid="navbar-menu-button-mobile"
-              className="fv-btn-interactive w-10 h-10 rounded-full bg-surface border border-white/30 hover:border-accent hover:bg-brand text-white inline-flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base cursor-pointer shrink-0"
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.2}
-                aria-hidden="true"
+            {/* Right (Mobile): Compact Signature CTA + Circular Menu Trigger */}
+            <div className="flex md:hidden items-center gap-2 shrink-0">
+              <Button variant="primary" size="sm" href="/routines">
+                TRAIN
+              </Button>
+              <button
+                ref={mobileMenuBtnRef}
+                type="button"
+                onClick={() => openMenu("mobile")}
+                aria-expanded={menuOpen}
+                aria-controls="site-menu-overlay"
+                aria-label="Open navigation menu"
+                data-testid="navbar-menu-button-mobile"
+                className="fv-btn-interactive w-10 h-10 rounded-full bg-surface border border-white/30 hover:border-accent hover:bg-brand text-white inline-flex flex-col items-center justify-center gap-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base cursor-pointer shrink-0"
               >
-                <path strokeLinecap="round" d="M4 8h16M4 16h16" />
-              </svg>
-              <span className="font-display text-[7px] font-bold uppercase tracking-widest leading-none">
-                MENU
-              </span>
-            </button>
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" d="M4 8h16M4 16h16" />
+                </svg>
+                <span className="font-display text-[7px] font-bold uppercase tracking-widest leading-none">
+                  MENU
+                </span>
+              </button>
+            </div>
           </div>
         </div>
         {/* Reading-progress hairline along sticky header edge */}

@@ -210,7 +210,7 @@ export function WorkoutExerciseRunner({
               <h1 className="text-lg font-bold text-white">{state.framing === "ready" ? "Ready" : "Checking frame"}</h1>
               <p className="text-sm text-text-muted">{state.framing === "ready"
                 ? "Start when you’re ready. No reps have been counted."
-                : "Stand tall and step back until your head and feet are in the picture."}</p>
+                : "Stand tall and hold still for a moment. Keep your head and feet in view."}</p>
             </div>
             <div className="mt-3 flex flex-wrap gap-3">
               <Button variant="primary" size="md" disabled={state.framing !== "ready"} className="min-h-11" onClick={() => {

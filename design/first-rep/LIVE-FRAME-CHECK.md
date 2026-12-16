@@ -8,3 +8,9 @@ The First Rep path (`/workout?exercise=squat&setup=1`) keeps its explicit **Star
 - **Recovery:** keep the original segment timestamp and completed reps across interruption and reconnect. The user can reposition or finish the set; there is no mandatory exercise beyond the check.
 
 These thresholds describe one conservative product behavior, not a claim of optimal framing, accuracy, medical form assessment or compatibility with every device. Slow cameras, occlusion, lighting and nonstandard viewpoints can delay or block readiness. Detection is in-browser; no footage, extracted landmark trace or benchmark recording is included in this change. Deterministic tests use synthetic frame values, not photos of users. Physical-phone testing with a variety of people and camera angles remains needed.
+
+## Readiness verification follow-up
+
+Independent browser tests ran the pinned pose model and squat classifier against an existing recording. Chromium's native fake camera passed the consent and readiness checks: no camera call before Start camera, preview withheld counting, and an eligible upright pose reached Ready. The original canvas-capture sequence stopped on a transitional pose that the classifier labeled upright but whose knee readings were below the baseline requirement. A held upright sample met the existing requirement in frame diagnostics. We clarified the instructions to pause in the upright position instead of relaxing the guard.
+
+The native-camera fixture is still a recording, not a physical camera test. The browser-level interruption-and-resume sequence was not established by the readiness probe; the deterministic engine tests cover that branch. Software-rendered inference is noisy and is not a device performance benchmark.

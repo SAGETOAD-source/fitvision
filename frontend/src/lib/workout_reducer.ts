@@ -138,8 +138,10 @@ export function workoutReducer(
         status: nextStatus,
         confirmedState: action.confirmedState ?? state.confirmedState,
         repCount: action.repCount !== undefined ? action.repCount : state.repCount,
-        feedback:
-          action.feedback !== undefined ? action.feedback : state.feedback,
+        // Form assessed before losing the subject should not compete with the framing cue.
+        feedback: !action.bodyVisible
+          ? null
+          : action.feedback !== undefined ? action.feedback : state.feedback,
       };
     }
 

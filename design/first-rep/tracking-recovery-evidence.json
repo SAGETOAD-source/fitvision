@@ -1,0 +1,43 @@
+{
+  "sourceRevision": "25c5a1410e1fec2ecf7312b01599cb315e11187e",
+  "fixtureId": "existing repo squat recording sampled by a Chromium virtual camera",
+  "scenario": "Completed squat, held standing frame, injected sustained blank frames, restored the same held pose",
+  "inputFixtureSHA256": "2af7b14281cdcd3a9b0deca77d78df79d9d005e14af26e484672a1d1a5c4b83a",
+  "states": [
+    {
+      "label": "standing-after-real-rep",
+      "count": 1,
+      "hint": false,
+      "cameraRequests": 1
+    },
+    {
+      "label": "blank-raised-hint",
+      "count": 1,
+      "hint": true,
+      "cameraRequests": 1
+    },
+    {
+      "label": "blank-held",
+      "count": 1,
+      "hint": true,
+      "cameraRequests": 1
+    },
+    {
+      "label": "standing-cleared-hint",
+      "count": 1,
+      "hint": false,
+      "cameraRequests": 1
+    },
+    {
+      "label": "standing-held-no-phantom-count",
+      "count": 1,
+      "hint": false,
+      "cameraRequests": 1
+    }
+  ],
+  "pass": true,
+  "limitations": [
+    "Single controlled sequence; no raw frames, geometry, or video published in this evidence.",
+    "No physical-device camera or latency claim, and no guarantee for interruptions during unfinished reps."
+  ]
+}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import HeroSection from "@/components/landing/HeroSection";
 import RepEvidenceSection from "@/components/landing/RepEvidenceSection";
+import RecoveryReadout from "@/components/landing/RecoveryReadout";
 import WorkflowSection from "@/components/landing/WorkflowSection";
 import ExercisesSection from "@/components/landing/ExercisesSection";
 import ReturnLoopSection from "@/components/landing/ReturnLoopSection";
@@ -24,6 +25,7 @@ export default function HomePage() {
       <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col">
         <HeroSection />
         <RepEvidenceSection />
+        <RecoveryReadout />
         <WorkflowSection />
         <ExercisesSection />
         <ReturnLoopSection />

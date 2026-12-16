@@ -1,3 +1,4 @@
+import { FocusReveal } from "@/components/ui/FocusReveal";
 import styles from "./RepEvidenceSection.module.css";
 
 function FrameDiagram({ cropped = false }: { cropped?: boolean }) {
@@ -31,9 +32,9 @@ export default function RepEvidenceSection() {
       <div className={styles.inner}>
         <div className={styles.story}>
           <p className={styles.index}>02 <span aria-hidden="true">/</span> Camera and privacy</p>
-          <h2 id="rep-evidence-title" className={styles.title}>
+          <FocusReveal id="rep-evidence-title" className={styles.title}>
             Your video <em>stays here.</em>
-          </h2>
+          </FocusReveal>
           <p className={styles.description}>
             FitVision tracks your movement inside your browser. Your camera
             video isn’t sent to a server.

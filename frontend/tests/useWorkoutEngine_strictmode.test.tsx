@@ -152,11 +152,12 @@ function setupFetchMock() {
 interface HarnessProps {
   onEngine?: (engine: ReturnType<typeof useWorkoutEngine>) => void;
   exerciseKey?: string;
+  guidedSetup?: boolean;
   onStop?: (stats: { reps: number; exercise: string }) => void;
   videoRef?: React.RefObject<HTMLVideoElement | null>;
 }
 
-function Harness({ onEngine, exerciseKey = "squat", onStop, videoRef: externalVideoRef }: HarnessProps) {
+function Harness({ onEngine, exerciseKey = "squat", guidedSetup = false, onStop, videoRef: externalVideoRef }: HarnessProps) {
   const defaultVideoRef = React.useRef<HTMLVideoElement>(null);
   const videoRef = externalVideoRef || defaultVideoRef;
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
@@ -165,6 +166,7 @@ function Harness({ onEngine, exerciseKey = "squat", onStop, videoRef: externalVi
     exerciseKey,
     videoRef,
     canvasRef,
+    guidedSetup,
     onStop,
   });
 
@@ -828,6 +830,92 @@ describe("useWorkoutEngine in <React.StrictMode>", () => {
     expect(engine.state.feedback).toBe(expectedFeedback);
   });
 
+  it("requires a real frame and explicit start, then discards partial motion after loss or stalled video", async () => {
+    const videoRef = React.createRef<HTMLVideoElement>();
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    let angle = 170;
+    let frozenMediaTime: number | null = null;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(pose, "extractSignals").mockImplementation(() => ({ knee_angle: angle }));
+    vi.spyOn(classifier, "predict").mockImplementation(() => angle < 100 ? "down" : "up");
+    await act(async () => {
+      render(<Harness guidedSetup videoRef={videoRef} onEngine={e => { engine = e; }} />);
+    });
+    const video = videoRef.current!;
+    Object.defineProperty(video, "readyState", { value: 4 });
+    Object.defineProperty(video, "currentTime", { get: () => frozenMediaTime ?? performance.now() / 1000 });
+    const posePoints = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 0.9 }));
+    const clipped = posePoints.map((point, index) => index === 0 ? { ...point, y: -0.25 } : point);
+    const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    const frames = async (degrees: number, landmarks: typeof posePoints | null, ms = 110) => {
+      angle = degrees;
+      createdLandmarkers.at(-1)!.detectForVideo.mockReturnValue({ landmarks: landmarks ? [landmarks] : [] });
+      await tick(ms);
+    };
+
+    await frames(170, clipped, 500);
+    expect(engine.state.framing).toBe("checking");
+    expect(engine.startSet()).toBeNull();
+    await frames(75, posePoints, 500);
+    expect(engine.state.framing).toBe("checking");
+    await frames(170, posePoints, 450);
+    expect(engine.state.framing).toBe("ready");
+    expect(engine.state.setStarted).toBe(false);
+    expect(engine.state.repCount).toBe(0);
+
+    // A rep during preview cannot count or start the workout.
+    await frames(75, posePoints);
+    await frames(170, posePoints, 450);
+    expect(engine.state.repCount).toBe(0);
+    let startedAt: string | null = null;
+    act(() => { startedAt = engine.startSet(); });
+    expect(startedAt).not.toBeNull();
+    expect(engine.state.setStarted).toBe(true);
+    expect(engine.state.framing).toBe("tracking");
+
+    await frames(75, posePoints);
+    await frames(170, posePoints);
+    expect(engine.state.repCount).toBe(1);
+    await frames(75, posePoints);
+    await frames(75, null, 235);
+    expect(engine.state.framing).toBe("lost");
+    expect(engine.state.repCount).toBe(1);
+    await frames(170, posePoints, 450);
+    expect(engine.state.framing).toBe("tracking");
+    expect(engine.state.repCount).toBe(1);
+
+    await frames(75, posePoints);
+    frozenMediaTime = performance.now() / 1000;
+    await tick(900);
+    expect(engine.state.framing).toBe("lost");
+    frozenMediaTime = null;
+    await frames(170, posePoints, 450);
+    expect(engine.state.repCount).toBe(1);
+
+    await frames(75, posePoints);
+    const track = createdStreams.at(-1)!.tracks[0];
+    Object.defineProperty(track, "muted", { value: true, configurable: true });
+    act(() => track.dispatchEvent(new Event("mute")));
+    await tick(235);
+    expect(engine.state.framing).toBe("lost");
+    Object.defineProperty(track, "muted", { value: false, configurable: true });
+    await frames(170, posePoints, 450);
+    expect(engine.state.repCount).toBe(1);
+
+    await frames(75, posePoints);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(engine.state.framing).toBe("lost");
+    hidden.mockReturnValue(false);
+    await frames(170, posePoints, 450);
+    expect(engine.state.repCount).toBe(1);
+    hidden.mockRestore();
+
+    await frames(75, posePoints);
+    await frames(170, posePoints);
+    expect(engine.state.repCount).toBe(2);
+  });
+
   it("keeps completed reps across a failed reconnect and counts the next full rep once", async () => {
     const videoRef = React.createRef<HTMLVideoElement>();
     let engine!: ReturnType<typeof useWorkoutEngine>;
@@ -841,10 +929,10 @@ describe("useWorkoutEngine in <React.StrictMode>", () => {
     const video = videoRef.current!;
     Object.defineProperty(video, "readyState", { value: 4 });
     Object.defineProperty(video, "currentTime", { get: () => performance.now() / 1000 });
-    const frames = async (kneeAngle: number) => {
+    const frames = async (kneeAngle: number, ms = 110) => {
       angle = kneeAngle;
       createdLandmarkers.at(-1)!.detectForVideo.mockReturnValue({ landmarks: [[{}]] });
-      await act(async () => { await vi.advanceTimersByTimeAsync(110); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
     };
     await frames(75);
     await frames(170);
@@ -857,7 +945,7 @@ describe("useWorkoutEngine in <React.StrictMode>", () => {
     expect(engine.state.status).toBe("disconnected");
     expect(createdLandmarkers.at(-1)!.close).toHaveBeenCalledTimes(1);
     await act(async () => { engine.retry(); });
-    await frames(170);
+    await frames(170, 450);
     expect(engine.state.repCount).toBe(1);
     await frames(75);
     await frames(170);

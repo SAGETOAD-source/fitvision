@@ -3,10 +3,16 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-12-18 | **Session #:** 48
+**Last updated:** 2026-12-18 | **Session #:** 49
 **Updated by:** Codex (GPT-6) on feat/landing-navigation-preview
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
+
+### Homepage published · 2026-12-18
+
+- Vercel production at https://fitvision-sagetoad.vercel.app serves the approved frontend tree from `b13d689`. Deployment `dpl_C9DmWT5MUQN9rpi2ynYt7CJPsQTi` is Ready. The previous deployment was `dpl_EDQYsU5ZuQcbj5hJdSmvgdv3G4bV`.
+- Playwright passed on the public URL at 1440 and 390 px in Day and Night. Verified the homepage and grouped footer, scroll-to-hide, menu and focus restoration, theme switching, privacy anchor, routines and the guest squat setup. No camera request or browser error was observed. Screenshots use the `FitVision-live-{home,menu,footer}-*` names in the Codex visualizations folder.
+- Published the reviewed frontend from a committed source archive. The temporary Vercel CLI protection bypass for the staged smoke check was revoked after promotion. No backend deployment, database migration, or branch merge was performed.
 
 ### Homepage navigation preview · 2026-12-18
 
@@ -332,9 +338,9 @@ The Neon workflow guided temporary-branch migration testing, direct migration co
 
 ## 5. In progress
 
-- [ ] User review of the header, mobile menu and footer screenshots on `feat/landing-navigation-preview`. This branch contains the photo-led landing preview.
+- [x] User approved the header, mobile menu and footer screenshots and authorized production publication of `feat/landing-navigation-preview`.
 
-- [ ] User review of desktop and mobile screenshots on `feat/landing-visual-preview`. Publish only after separate approval.
+- [x] Photo-led landing preview published together with homepage navigation after user approval.
 
 - [x] Scroll-header deployed to Vercel, deployment dpl_G22ZRuuiV24RgJ4NzzydzwJ47EGy, commit 417a759. Hosted 390 and 1440 px checks passed with motion on and reduced motion. Verified downward hiding, upward reveal, menu use, keyboard focus and return to the top. Render API and Neon settings were unchanged. Screenshots are FitVision-live-scroll-hidden-390.jpg, FitVision-live-scroll-revealed-390.jpg and corresponding 1440 images in the existing Codex visualizations folder.
 
@@ -348,7 +354,7 @@ The Neon workflow guided temporary-branch migration testing, direct migration co
 
 ## 6. Next (recommended order)
 
-- Review the photo-led local landing preview and confirm whether to publish it. If the coach and gear draft proceeds, use an isolated integration branch from the approved landing base and verify the guided squat and draft migrations with disposable data.
+- If the coach and gear draft proceeds, use an isolated integration branch from the live landing base and verify the guided squat and draft migrations with disposable data.
 
 - Review the deployed site, verify real-phone camera behavior and all six exercises with real movements, then decide whether to replace the original hero and upgrade hosting. Keep future database migrations separate from the limited app login. Review unused Railway trial resources before deleting them.
 
@@ -553,9 +559,10 @@ Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new N
 | 43 | 2026-12-14 | Codex | Local pose assets, retry deduplication, database readiness, login and headers, deployment checks and signed-in browser verification. No commit or deployment. | See session 43 file list in section 4. |
 | 47 | 2026-12-18 | Codex | Prepared the photo-led landing preview and compared the public and draft histories. Captured desktop and mobile screenshots for review before publication. | PROJECT_STATE.md, frontend/src/app/globals.css, frontend/src/components/landing/{HeroSection,RecoveryReadout,RepEvidenceSection,SquatProof}.tsx, frontend/src/components/landing/RepEvidenceSection.module.css, frontend/tests/{landing_page.test.ts,squat_proof.test.tsx} |
 | 48 | 2026-12-18 | Codex | Simplified the homepage header, menu and footer, then verified and captured desktop and mobile local previews. | PROJECT_STATE.md, frontend/src/app/{page.tsx,fitvision-edition.css}, frontend/src/components/landing/{LandingNavbar,LandingFooter}.tsx, frontend/src/components/layout/MenuOverlay.tsx, frontend/tests/{landing_page.test.ts,site_shell.test.tsx} |
+| 49 | 2026-12-18 | Codex | Published approved frontend commit b13d689 to Vercel. Public desktop and mobile checks passed in Day and Night. | PROJECT_STATE.md |
 
 ---
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. Await screenshot review before publishing feat/landing-navigation-preview. It contains both the photo-led landing preview and the new homepage header and footer, based on Vercel production commit 092a314. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. The coach and gear draft a0f3958 is a separate history. Reconcile workout framing with the production workout entry only on a separately approved integration branch. Test migrations on disposable data and verify the physical phone camera flow before production review. Use the relevant skills and never print credentials.
+Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. Production Vercel now serves the frontend from b13d689, with the photo-led homepage and updated navigation. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. The coach and gear draft a0f3958 is a separate history. Reconcile workout framing with the production workout entry only on a separately approved integration branch. Test migrations on disposable data and verify the physical phone camera flow before production review. Use the relevant skills and never print credentials.

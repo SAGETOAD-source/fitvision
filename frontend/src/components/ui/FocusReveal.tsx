@@ -34,13 +34,13 @@ export function FocusReveal(props: ComponentPropsWithoutRef<"h2">) {
       observer.disconnect();
       if (preference.matches) return;
 
-      // Only this heading moves. No opacity transition, placeholder or fill state.
+      // Start softly at the viewport edge; never hide content before JavaScript runs.
       animation = heading.animate(
         [
-          { transform: "translateY(8px)", filter: "blur(2px)" },
-          { transform: "translateY(0)", filter: "blur(0px)" },
+          { opacity: 0.16, transform: "translateY(8px)", filter: "blur(3px)" },
+          { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
         ],
-        { duration: 350, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" }
+        { duration: 520, easing: "cubic-bezier(0.25, 0.46, 0.36, 1)", fill: "none" }
       );
     }, { threshold: 0.01 });
 

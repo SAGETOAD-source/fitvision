@@ -1,3 +1,4 @@
+import { FocusReveal } from "@/components/ui/FocusReveal";
 const steps = [
   { title: "Set Up Your Camera", description: "Prop up your phone or laptop and step back until your full body is in frame." },
   { title: "Move Naturally", description: "Do the exercise at your own pace. Keep the parts of your body doing the work in view." },
@@ -9,7 +10,7 @@ export default function WorkflowSection() {
     <section className="fv-field-manual-section max-w-7xl mx-auto px-4 py-12 scroll-mt-24" id="workflow" aria-labelledby="workflow-heading">
       <header className="fv-field-manual-head">
         <p className="fv-field-index">03 / Quick start</p>
-        <h2 id="workflow-heading" className="font-display text-3xl">How FitVision works</h2>
+        <FocusReveal id="workflow-heading" className="font-display text-3xl">How FitVision works</FocusReveal>
       </header>
       <ol className="fv-field-manual-steps">
         {steps.map((step, index) => (

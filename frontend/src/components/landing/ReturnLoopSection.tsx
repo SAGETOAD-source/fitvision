@@ -1,3 +1,4 @@
+import { FocusReveal } from "@/components/ui/FocusReveal";
 import Link from "next/link";
 
 const TRAINING_OPTIONS = [
@@ -33,9 +34,9 @@ export default function ReturnLoopSection() {
       className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-16 sm:py-24 scroll-mt-28"
     >
       <p className="fv-field-index">04 / Next session</p>
-      <h2 id="routine-heading" className="font-display text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight fv-text-balance">
+      <FocusReveal id="routine-heading" className="font-display text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight fv-text-balance">
         Build a routine
-      </h2>
+      </FocusReveal>
       <div className="fv-field-return-grid">
         {TRAINING_OPTIONS.map(({ title, description, action, href }) => (
           <div key={href}>

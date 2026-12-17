@@ -1,3 +1,4 @@
+import { FocusReveal } from "@/components/ui/FocusReveal";
 import Link from "next/link";
 
 export default function CtaSection() {
@@ -6,7 +7,7 @@ export default function CtaSection() {
       <div className="fv-field-finish-inner max-w-7xl mx-auto">
         <div>
           <p className="fv-field-index">05 / Start a set</p>
-          <h2 id="start-heading">Ready to train?</h2>
+          <FocusReveal id="start-heading">Ready to train?</FocusReveal>
           <p>Pick a routine or start with one exercise.</p>
         </div>
         <Link className="fv-field-start" href="/routines">

@@ -81,10 +81,10 @@ describe("FocusReveal", () => {
     expect(animate).toHaveBeenCalledOnce();
     expect(animate).toHaveBeenCalledWith(
       [
-        { transform: "translateY(8px)", filter: "blur(2px)" },
-        { transform: "translateY(0)", filter: "blur(0px)" },
+        { opacity: 0.16, transform: "translateY(8px)", filter: "blur(3px)" },
+        { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
       ],
-      expect.objectContaining({ duration: 350, fill: "none" })
+      expect.objectContaining({ duration: 520, fill: "none" })
     );
     expect(observer.disconnect).toHaveBeenCalledOnce();
   });

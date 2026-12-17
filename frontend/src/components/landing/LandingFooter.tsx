@@ -6,8 +6,50 @@ import { useOptionalAuth } from "@/components/auth/AuthProvider";
 
 const linkStyle = "inline-flex items-center min-h-11 rounded-sm text-text-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-export default function LandingFooter() {
+export default function LandingFooter({ home = false }: { home?: boolean } = {}) {
   const { user } = useOptionalAuth();
+
+  if (home) {
+    return (
+      <footer className="fv-home-footer">
+        <div className="fv-home-footer-inner">
+          <div className="fv-home-footer-content">
+            <div className="fv-home-footer-brand">
+              <Link href="/" className="fv-home-wordmark" aria-label="FitVision Home">FITVISION</Link>
+              <p>Your video stays on your device.</p>
+            </div>
+            <nav aria-label="Footer">
+              <div>
+                <h2>Training</h2>
+                <ul>
+                  <li><Link href="#workflow">How it works</Link></li>
+                  <li><Link href="#exercises">Exercises</Link></li>
+                  <li><Link href="/routines">Browse routines</Link></li>
+                </ul>
+              </div>
+              <div>
+                <h2>FitVision</h2>
+                <ul>
+                  <li><Link href="#privacy">Privacy</Link></li>
+                  <li><Link href="/motion-lab">Motion Lab</Link></li>
+                  <li><Link href={user ? "/dashboard" : "/login"} data-testid="footer-account-slot">My account</Link></li>
+                </ul>
+              </div>
+            </nav>
+          </div>
+          <div className="fv-home-footer-bottom">
+            <p>© 2026 FitVision</p>
+            <a href="#top">
+              Back to top
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 13V3M3.5 7.5L8 3l4.5 4.5" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="bg-surface border-t border-border-subtle">

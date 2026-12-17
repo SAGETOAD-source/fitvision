@@ -5,11 +5,13 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { usePageTransition } from "@/components/layout/PageTransition";
 import { useOptionalAuth } from "@/components/auth/AuthProvider";
+import { LandingThemeToggle } from "@/components/landing/LandingTheme";
 
 export interface MenuOverlayProps {
   isOpen: boolean;
   onClose: () => void;
   triggerRef?: React.RefObject<HTMLButtonElement | null>;
+  home?: boolean;
 }
 
 const OVERLAY_LINKS = [
@@ -30,7 +32,7 @@ const FOCUSABLE_SELECTOR =
  * - Traps keyboard focus while open and focuses the close button on mount.
  * - Shows Login / Sign up when logged out, or Routines / Onboarding / Log out when logged in.
  */
-export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
+export function MenuOverlay({ isOpen, onClose, triggerRef, home = false }: MenuOverlayProps) {
   const { user, logout } = useOptionalAuth();
   const { transitionPush, cancelTransition, deferUntilCovered } = usePageTransition();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -112,7 +114,7 @@ export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
       aria-modal="true"
       aria-label="Site navigation menu"
       data-testid="menu-overlay"
-      className="fixed inset-0 z-50 bg-bg-base/98 backdrop-blur-md text-white flex flex-col justify-between overflow-y-auto overscroll-contain transition-opacity duration-200 motion-reduce:transition-none"
+      className={`fixed inset-0 z-50 bg-bg-base/98 backdrop-blur-md text-white flex flex-col justify-between overflow-y-auto overscroll-contain transition-opacity duration-200 motion-reduce:transition-none ${home ? "fv-home-menu" : ""}`}
     >
       {/* Top Overlay Bar */}
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 h-20 flex items-center justify-between border-b border-border-subtle shrink-0">
@@ -124,7 +126,9 @@ export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
           FITVISION
         </Link>
 
-        <button
+        <div className="flex items-center gap-3">
+          {home && <LandingThemeToggle />}
+          <button
           ref={closeButtonRef}
           type="button"
           onClick={() => {
@@ -144,7 +148,8 @@ export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
           >
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
-        </button>
+          </button>
+        </div>
       </div>
 
       {/* Main Navigation Links */}
@@ -153,7 +158,7 @@ export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
         className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 flex flex-col justify-center"
       >
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 list-none m-0 p-0">
-          {OVERLAY_LINKS.map((item, index) => (
+          {OVERLAY_LINKS.filter(item => !home || item.label !== "Home").map((item, index) => (
             <li
               key={item.href}
               className="fv-menu-item"
@@ -164,9 +169,9 @@ export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
                 onClick={handleLinkNavigation}
                 className="group flex items-baseline gap-4 py-2 border-b border-border-subtle hover:border-brand transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span className="font-mono text-xs text-accent font-bold fv-tabular">
+                {!home && <span aria-hidden="true" className="font-mono text-xs text-accent font-bold fv-tabular">
                   {String(index + 1).padStart(2, "0")}
-                </span>
+                </span>}
                 <span className="font-display text-xl sm:text-3xl lg:text-4xl xl:text-5xl font-black uppercase tracking-tight text-white group-hover:text-accent transition-colors duration-200">
                   {item.label}
                 </span>
@@ -175,7 +180,7 @@ export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
           ))}
         </ul>
 
-        <div className="mt-10 flex flex-wrap items-center gap-4">
+        {!home && <div className="mt-10 flex flex-wrap items-center gap-4">
           <Button
             variant="primary"
             size="lg"
@@ -194,7 +199,7 @@ export function MenuOverlay({ isOpen, onClose, triggerRef }: MenuOverlayProps) {
               Dashboard
             </Button>
           )}
-        </div>
+        </div>}
       </nav>
 
       {/* Bottom Account Section */}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { MenuOverlay } from "@/components/layout/MenuOverlay";
@@ -8,7 +8,7 @@ import { usePageTransition } from "@/components/layout/PageTransition";
 import { LandingThemeToggle } from "./LandingTheme";
 import { useOptionalAuth } from "@/components/auth/AuthProvider";
 
-export default function LandingNavbar({ showTheme = false }: { showTheme?: boolean } = {}) {
+export default function LandingNavbar({ home = false }: { home?: boolean } = {}) {
   const [pathname, setPathname] = useState("/");
   const { user, logout } = useOptionalAuth();
   const { transitionPush, cancelTransition } = usePageTransition();
@@ -20,6 +20,7 @@ export default function LandingNavbar({ showTheme = false }: { showTheme?: boole
   const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
   const activeTriggerRef = useRef<HTMLButtonElement | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useEffect(() => {
     let lastY = Math.max(0, window.scrollY);
@@ -133,6 +134,42 @@ export default function LandingNavbar({ showTheme = false }: { showTheme?: boole
         onFocusCapture={() => setHeaderHidden(false)}
         className={`sticky top-0 z-40 bg-gradient-to-b from-bg-base via-bg-base/95 to-bg-base/80 backdrop-blur-md border-b border-border-subtle transition-transform duration-200 ease-out motion-reduce:transition-none ${headerHidden && !menuOpen ? "-translate-y-full" : "translate-y-0"}`}
       >
+        {home ? (
+          <div className="fv-home-header-row">
+            <Link href="/" className="fv-home-wordmark" aria-label="FitVision Home">
+              FITVISION
+            </Link>
+            <nav className="fv-home-primary-nav" aria-label="Main Navigation">
+              <Link href="#workflow">How it works</Link>
+              <Link href="#exercises">Exercises</Link>
+              <Link href="/routines">Routines</Link>
+            </nav>
+            <div className="fv-home-header-actions">
+              <Link className="fv-home-header-account" href={user ? "/dashboard" : "/login"} data-testid="navbar-account-slot">
+                {user ? "My account" : "Log in"}
+              </Link>
+              <div className="fv-home-header-theme"><LandingThemeToggle /></div>
+              <Button variant="primary" size="sm" href="/routines">
+                <span className="fv-home-train-desktop">Start training</span>
+                <span className="fv-home-train-mobile">Train</span>
+              </Button>
+              <button
+                ref={desktopMenuBtnRef}
+                type="button"
+                onClick={() => openMenu("desktop")}
+                aria-expanded={menuOpen}
+                aria-controls={menuOpen ? "site-menu-overlay" : undefined}
+                aria-label="Open navigation menu"
+                className="fv-home-menu-button"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path strokeLinecap="round" d="M4 8h16M4 16h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
         {/* Tier 1 (Desktop Utility Bar) */}
         <div className="hidden md:block border-b border-border-subtle bg-bg-base/90">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.14em] text-text-muted">
@@ -302,7 +339,6 @@ export default function LandingNavbar({ showTheme = false }: { showTheme?: boole
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {showTheme && <LandingThemeToggle />}
             {/* Right (Desktop): Signature CTA + Circular Menu Trigger */}
             <div className="hidden md:flex items-center gap-3 shrink-0">
               <Button variant="primary" size="sm" href="/routines">
@@ -366,6 +402,8 @@ export default function LandingNavbar({ showTheme = false }: { showTheme?: boole
             </div>
           </div>
         </div>
+          </>
+        )}
         {/* Reading-progress hairline along sticky header edge */}
         <div
           aria-hidden="true"
@@ -382,8 +420,9 @@ export default function LandingNavbar({ showTheme = false }: { showTheme?: boole
 
       <MenuOverlay
         isOpen={menuOpen}
-        onClose={() => setMenuOpen(false)}
+        onClose={closeMenu}
         triggerRef={activeTriggerRef}
+        home={home}
       />
     </>
   );

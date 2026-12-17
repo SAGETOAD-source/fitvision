@@ -24,7 +24,7 @@ export default function HomePage() {
       className="fv-home min-h-screen bg-bg-base text-white antialiased flex flex-col selection:bg-brand selection:text-white"
     >
       <script dangerouslySetInnerHTML={{ __html: landingThemeBoot }} />
-      <LandingNavbar showTheme />
+      <LandingNavbar home />
       <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col fv-editorial">
         <HeroSection />
         <RepEvidenceSection />
@@ -33,7 +33,7 @@ export default function HomePage() {
         <ReturnLoopSection />
         <CtaSection />
       </main>
-      <LandingFooter />
+      <LandingFooter home />
     </div>
   );
 }

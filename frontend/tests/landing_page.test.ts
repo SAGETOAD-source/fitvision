@@ -58,8 +58,15 @@ describe('Landing Page: home and privacy', () => {
     expect(page).not.toHaveTextContent('FIND YOUR FORM');
     expect(page.querySelector('[aria-label="Training features"]')).toBeNull();
 
-    expect(page.querySelector('header a[href="/motion-lab"]')).not.toBeNull();
+    const navigation = page.querySelector('header nav');
+    expect(Array.from(navigation?.querySelectorAll('a') ?? [], link => link.textContent)).toEqual([
+      'How it works', 'Exercises', 'Routines',
+    ]);
+    const trainingLink = page.querySelector('header a[data-fv-button]');
+    expect(trainingLink).toHaveAttribute('href', '/routines');
+    expect(trainingLink).toHaveTextContent('Start training');
     expect(page.querySelector('footer a[href="/motion-lab"]')).not.toBeNull();
+    expect(Array.from(page.querySelectorAll('footer nav h2'), heading => heading.textContent)).toEqual(['Training', 'FitVision']);
     const anchors = page.querySelectorAll<HTMLAnchorElement>('a[href^="#"], a[href^="/#"]');
     expect(anchors.length).toBeGreaterThan(0);
     for (const anchor of anchors) {

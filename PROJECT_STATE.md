@@ -3,7 +3,7 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-12-18 | **Session #:** 51
+**Last updated:** 2026-12-18 | **Session #:** 52
 **Updated by:** Codex (GPT-6) on fix/guided-squat-main
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
@@ -12,7 +12,7 @@
 
 - Integrated the guided squat changes from draft PR #12 onto `main` at `47d161d`. The integration preserves the current non-squat HUD and feedback reducer behavior. The models, classifier thresholds, count direction, and saved-workout API shapes are unchanged.
 - Local strict lint, TypeScript, production build, and 242 frontend tests passed. Backend tests passed before and after with 133 passed and one skipped in each run. Playwright used a simulated camera and the shipped pose model at 1440 and 390 px to verify consent, Start set gating, upright recovery at zero, and track cleanup. Deterministic tests cover recovery from one completed rep to two.
-- Await physical iPhone Safari and Android Chrome checks before merging. See [the phone checklist](design/first-rep/FRAMING-CHECK-RELEASE.md). The public frontend and backend deployments remain in place.
+- The owner reported that the physical phone checklist passed on the private preview of `8ff82e8`, including the `1 → 1 → 2` sequence and camera shutdown on exit. [PR #16](https://github.com/SAGETOAD-source/fitvision/pull/16) merged at `ddfb838` after all checks passed. The public frontend and Render deployments were verified on the same deployment IDs after the merge.
 
 ### Homepage published · 2026-12-18
 
@@ -344,7 +344,7 @@ The Neon workflow guided temporary-branch migration testing, direct migration co
 
 ## 5. In progress
 
-- [ ] Guided squat candidate `fix/guided-squat-main` is integrated and locally verified. Await the phone checklist before merging.
+- [x] Guided squat candidate passed local checks, GitHub checks, and the owner’s physical phone checks. Merged into main. Production remains on the homepage release.
 
 - [x] User approved the header, mobile menu and footer screenshots and authorized production publication of `feat/landing-navigation-preview`.
 
@@ -569,9 +569,10 @@ Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new N
 | 48 | 2026-12-18 | Codex | Simplified the homepage header, menu and footer, then verified and captured desktop and mobile local previews. | PROJECT_STATE.md, frontend/src/app/{page.tsx,fitvision-edition.css}, frontend/src/components/landing/{LandingNavbar,LandingFooter}.tsx, frontend/src/components/layout/MenuOverlay.tsx, frontend/tests/{landing_page.test.ts,site_shell.test.tsx} |
 | 49 | 2026-12-18 | Codex | Published approved frontend commit b13d689 to Vercel. Public desktop and mobile checks passed in Day and Night. | PROJECT_STATE.md |
 | 51 | 2026-12-18 | Codex | Integrated PR #12's guided squat against current main. Local frontend, backend, and simulated-camera checks passed. Physical phone checks are pending. | PROJECT_STATE.md, design/first-rep/{FRAMING-CHECK-RELEASE,LIVE-FRAME-CHECK}.md, frontend/src/app/workout/page.tsx, frontend/src/components/{WorkoutScreen,workout/WorkoutExerciseRunner}.tsx, frontend/src/hooks/useWorkoutEngine.ts, frontend/src/lib/{rep_counter,squat_framing,workout_reducer,workout_session}.ts, frontend/tests/{squat_framing.test.ts,useWorkoutEngine_strictmode.test.tsx,workout_runner.test.tsx} |
+| 52 | 2026-12-18 | Codex | Recorded the owner’s private-preview phone verification, merged PR #16, and confirmed the public frontend and API were still on their previous deployments. | PROJECT_STATE.md |
 
 ---
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. Production stays on the homepage release from b13d689, consolidated in main at 47d161d. Test the isolated guided squat candidate on physical iPhone Safari and Android Chrome using design/first-rep/FRAMING-CHECK-RELEASE.md before merging. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. The coach and gear draft a0f3958 is a separate history and requires a separate plan. Use the relevant skills and never print credentials.
+Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. GitHub main at ddfb838 contains guided squat PR #16. The owner verified the physical phone workflow on the private preview. Production still serves the homepage release from b13d689. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. The coach and gear draft a0f3958 is a separate history and requires a separate plan. Use the relevant skills and never print credentials.

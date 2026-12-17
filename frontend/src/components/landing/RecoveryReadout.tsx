@@ -71,7 +71,7 @@ export default function RecoveryReadout() {
                 <p className={styles.reason}>{copy.explanation}</p>
               </div>
             </div>
-            <p className={styles.note}>Illustrated from one browser test with recorded footage and a simulated interruption after a completed rep. Your camera is off.</p>
+            <p className={styles.note}>Recorded footage with a simulated interruption. Camera off.</p>
           </div>
         </details>
       </div>

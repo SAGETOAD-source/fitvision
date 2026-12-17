@@ -1,23 +1,23 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const beats = [
   {
     label: "In frame", from: 0, seek: 0, count: "00",
     title: "Pose found",
-    description: "FitVision finds the hips, knees and ankles in the recording. Standing still doesn’t add a rep.",
+    description: "Standing in frame starts tracking.",
   },
   {
     label: "Lower", from: 2.42, seek: 2.42, count: "00",
     title: "The rep is underway",
-    description: "The lowered pose starts a rep. The count stays at zero until the return.",
+    description: "Lower into the squat. The count stays at zero.",
   },
   {
     label: "Rep counted", from: 3.94, seek: 4.3, count: "01",
     title: "Back upright. One rep.",
-    description: "The pose briefly drops out. Once it returns upright, enough movement was recorded for this rep to count.",
+    description: "Tracking briefly drops. The return to standing completes the rep in this recording.",
   },
 ] as const;
 
@@ -26,7 +26,7 @@ function beatAt(time: number) {
   return time >= beats[2].from ? 2 : time >= beats[1].from ? 1 : 0;
 }
 
-export default function SquatProof() {
+export default function SquatProof({ children }: { children?: ReactNode }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [beat, setBeat] = useState(2);
@@ -113,14 +113,14 @@ export default function SquatProof() {
 
   return (
     <figure className="fv-field-proof" aria-labelledby="fv-field-proof-title">
-      <header className="fv-field-proof-head">
-        <span id="fv-field-proof-title">One squat, tracked</span>
-        <span className="fv-field-proof-mode" id="squat-replay-status">Recorded demo <span aria-hidden="true">·</span> Camera off</span>
-      </header>
+      <div className="fv-rep-demo-meta" id="fv-field-proof-title">
+        <span id="squat-replay-status">Recorded demo · Camera off</span>
+        {playing && !failed && <span className="fv-rep-demo-count" role="status">{Number(evidence.count)} {beat === 2 ? "rep" : "reps"}</span>}
+      </div>
       <div ref={monitor} className="fv-field-monitor" id="squat-recording">
         {!playing ? (
           <>
-            <Image src="/images/editorial/first-rep-poster.webp" alt="Recorded squat landmarks and the result: one rep counted." width={800} height={520} sizes="(max-width: 559px) 94vw, (max-width: 1250px) 65vw, 800px" preload />
+            <Image src="/images/editorial/first-rep-poster.webp" alt="Recorded squat landmarks and the result: one rep counted." width={800} height={520} sizes="(max-width: 850px) 94vw, 800px" />
             <button ref={trigger} type="button" onClick={open} className="fv-field-play" aria-controls="squat-recording" aria-describedby="squat-replay-status">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="m5 2 9 6-9 6z" /></svg>
               Watch one rep
@@ -129,7 +129,7 @@ export default function SquatProof() {
         ) : (
           <>
             {failed ? (
-              <p role="status" className="fv-field-media-failure">The replay couldn’t load. The three observations below still explain the recorded rep.</p>
+              <p role="status" className="fv-field-media-failure">Replay unavailable. Open How tracking works to see the steps.</p>
             ) : (
               <video
                 ref={video}
@@ -157,32 +157,27 @@ export default function SquatProof() {
           </>
         )}
       </div>
-      <ol className="fv-field-beats" aria-label="Explore the recorded rep">
-        {beats.map((step, i) => (
-          <li key={step.label}>
-            <button
-              type="button" onClick={() => inspect(i)} aria-current={i === beat ? "step" : undefined}
-              aria-controls="squat-recording squat-replay-note"
-            >
-              <span aria-hidden="true">0{i + 1}</span>{step.label}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <div className="fv-field-annotation" id="squat-replay-note" aria-live="polite" aria-atomic="true">
-        <div>
+      <details className="fv-rep-details">
+        <summary>How tracking works</summary>
+        <ol className="fv-field-beats" aria-label="Explore the recorded rep">
+          {beats.map((step, i) => (
+            <li key={step.label}>
+              <button
+                type="button" onClick={() => inspect(i)} aria-current={i === beat ? "step" : undefined}
+                aria-controls="squat-recording squat-replay-note"
+              >
+                {step.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="fv-field-annotation" id="squat-replay-note">
           <p className="fv-field-annotation-title">{evidence.title}</p>
           <p className="fv-field-annotation-copy">{evidence.description}</p>
         </div>
-        <p className="fv-field-annotation-count">
-          <span>Reps</span>
-          <strong>{evidence.count}</strong>
-        </p>
-      </div>
-      <figcaption className="fv-field-proof-caption">
-        <span>Tracked pose landmarks from one recorded squat.</span>
-        <a href="/images/editorial/first-rep-demo-credit.txt">How it’s measured</a>
-      </figcaption>
+        <p className="fv-rep-credit"><a href="/images/editorial/first-rep-demo-credit.txt">Recording and measurement notes</a></p>
+        {children}
+      </details>
     </figure>
   );
 }

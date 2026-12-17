@@ -23,32 +23,28 @@ describe('Landing Page: HeroSection', () => {
     hero.innerHTML = renderToString(React.createElement(HeroSection));
     expect(hero.querySelector('h1')).toHaveTextContent(/Train.*We’ll count/);
     expect(hero.querySelector('a[href="/workout?exercise=squat&setup=1"]')).toHaveTextContent('Try one squat');
-    expect(hero).toHaveTextContent('Camera needed to train. No account required.');
-    expect(hero).toHaveTextContent(/camera counts reps and gives you form cues/i);
+    expect(hero).toHaveTextContent('Camera required. No account needed.');
+    expect(hero.querySelectorAll('#experience a')).toHaveLength(1);
   });
 
-  it('puts a truthful counted-rep poster on the first screen without loading video', () => {
+  it('leads with the athlete and keeps the recorded replay opt-in below the hero', () => {
     const hero = document.createElement('div');
     hero.innerHTML = renderToString(React.createElement(HeroSection));
-    expect(hero.querySelector('img')).toHaveAttribute('alt', expect.stringMatching(/one rep counted/i));
-    expect(hero.querySelector('button[aria-controls="squat-recording"]')).toHaveTextContent('Watch one rep');
-    expect(hero.querySelector('#squat-recording')).not.toBeNull();
-    expect(hero.querySelector('video, source')).toBeNull();
+    expect(hero.querySelector('#experience img')).toHaveAttribute('alt', expect.stringMatching(/athlete.*squat/i));
+    const demo = hero.querySelector('#field-test-record');
+    expect(hero.querySelector('#experience')?.nextElementSibling).toBe(demo);
+    expect(demo?.querySelector('#squat-recording img')).toHaveAttribute('alt', expect.stringMatching(/one rep counted/i));
+    expect(demo?.querySelector('button[aria-controls="squat-recording"]')).toHaveTextContent('Watch one rep');
+    expect(demo?.querySelector('video, source')).toBeNull();
     expect(hero.innerHTML).not.toContain('first-rep-demo.mp4');
-    expect(hero.querySelector('figure header')).toHaveTextContent(/Recorded demo.*Camera off/i);
-    const instrument = hero.querySelector('.fv-field-inner');
-    expect(instrument?.querySelector('.fv-field-bench-label')).toHaveTextContent(/FitVision field test.*Squat/i);
-    expect(instrument).toContainElement(hero.querySelector('h1'));
-    expect(instrument?.querySelector('#field-test-record #squat-recording')).not.toBeNull();
-    expect(hero.querySelector('figcaption')).toHaveTextContent(/tracked pose landmarks/i);
-    expect(hero.querySelectorAll('[id="squat-replay-status"]')).toHaveLength(1);
-    expect(hero.querySelector('button[aria-controls="squat-recording"]')).toHaveAttribute('aria-describedby', 'squat-replay-status');
-    expect(hero.querySelector('figcaption a')).toHaveAttribute('href', '/images/editorial/first-rep-demo-credit.txt');
-    expect(hero.querySelector('[aria-current="step"]')).toHaveTextContent('Rep counted');
-    const record = hero.querySelector('[aria-label="Camera tracking field test"]');
-    expect(record?.querySelector('figure')).not.toBeNull();
-    expect(record?.querySelector('details summary')).toHaveTextContent('What if you step out of frame?');
-    expect(record?.querySelector('details summary')).toHaveTextContent('A separate browser test');
+    expect(demo?.querySelector('#squat-replay-status')).toHaveTextContent(/Recorded demo.*Camera off/i);
+
+    const details = demo?.querySelector('details');
+    expect(details).not.toHaveAttribute('open');
+    expect(details?.querySelector('summary')).toHaveTextContent('How tracking works');
+    expect(details?.querySelector('[aria-current="step"]')).toHaveTextContent('Rep counted');
+    expect(details?.querySelector('a')).toHaveAttribute('href', '/images/editorial/first-rep-demo-credit.txt');
+    expect(details?.querySelector('.fv-evidence-recovery summary')).toHaveTextContent('What if you step out of frame?');
   });
 });
 
@@ -58,7 +54,7 @@ describe('Landing Page: home and privacy', () => {
     page.innerHTML = renderToString(React.createElement(HomePage));
     expect(page.querySelector('#motion-lab, #architecture')).toBeNull();
     expect(page.querySelector('#privacy')).toHaveTextContent('Whole body in view');
-    expect(page.querySelector('#privacy')).toHaveTextContent('Framing illustration');
+    expect(page.querySelector('#privacy')).toHaveTextContent('Your camera video stays in your browser.');
     expect(page).not.toHaveTextContent('FIND YOUR FORM');
     expect(page.querySelector('[aria-label="Training features"]')).toBeNull();
 

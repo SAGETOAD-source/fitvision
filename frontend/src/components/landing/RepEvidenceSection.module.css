@@ -11,7 +11,7 @@
   gap: clamp(1.75rem, 4.7vw, 4.5rem);
   width: min(calc(100% - clamp(2rem, 8vw, 7rem)), 77rem);
   margin-inline: auto;
-  padding-block: clamp(2.75rem, 6vw, 5rem) clamp(1.2rem, 2.6vw, 2rem);
+  padding-block: clamp(2.75rem, 6vw, 5rem);
 }
 
 .story,
@@ -19,26 +19,12 @@
   min-width: 0;
 }
 
-.index,
-.example,
 .notes dt {
-  font-family: ui-monospace, monospace;
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   line-height: 1.35;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-}
-
-.index {
-  color: var(--evidence-accent, var(--fv-accent, #ff4d6d));
-}
-
-.index span {
-  padding-inline: 0.4em;
 }
 
 .title {
-  margin-top: 0.7rem;
   font-family: var(--font-display), system-ui, sans-serif;
   font-size: clamp(2rem, 5vw, 4.1rem);
   font-weight: 800;
@@ -81,11 +67,6 @@
   font-weight: 600;
 }
 
-.example {
-  color: var(--evidence-muted, #c1bec2);
-  font-weight: 400;
-}
-
 .frames {
   display: grid;
   gap: 0.75rem;
@@ -97,6 +78,7 @@
   min-width: 0;
   border: 1px solid var(--evidence-line, #29262a);
   background: var(--evidence-panel, #100e10);
+  border-radius: .6rem;
 }
 
 .frame {

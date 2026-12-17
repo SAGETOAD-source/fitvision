@@ -31,20 +31,17 @@ export default function RepEvidenceSection() {
     >
       <div className={styles.inner}>
         <div className={styles.story}>
-          <p className={styles.index}>Notes <span aria-hidden="true">/</span> Camera and privacy</p>
           <FocusReveal id="rep-evidence-title" className={styles.title}>
             Your video <em>stays here.</em>
           </FocusReveal>
           <p className={styles.description}>
-            FitVision tracks your movement inside your browser. Your camera
-            video isn’t sent to a server.
+            Your camera video stays in your browser.
           </p>
         </div>
 
         <figure className={styles.readout} aria-labelledby="rep-evidence-caption">
           <figcaption className={styles.readoutHeader} id="rep-evidence-caption">
             <span>Set up for a squat</span>
-            <span className={styles.example}>Framing illustration</span>
           </figcaption>
           <div className={styles.frames}>
             <div className={styles.frameExample}>
@@ -61,11 +58,11 @@ export default function RepEvidenceSection() {
         <dl className={styles.notes}>
           <div>
             <dt>What gets saved</dt>
-            <dd>With an account, workout history can save what you trained and how many reps you did, not your camera video.</dd>
+            <dd>Sign in to save exercises and rep counts.</dd>
           </div>
           <div>
-            <dt>If tracking loses you</dt>
-            <dd>Move back into view to continue. Reps you’ve already counted stay with the current set.</dd>
+            <dt>If you step out of frame</dt>
+            <dd>Step back into view. Your completed reps stay counted.</dd>
           </div>
         </dl>
       </div>

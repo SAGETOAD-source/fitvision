@@ -3,10 +3,16 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-12-15 | **Session #:** 46
-**Updated by:** Codex (GPT-6) on feat/scroll-header
+**Last updated:** 2026-12-18 | **Session #:** 47
+**Updated by:** Codex (GPT-6) on feat/landing-visual-preview
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
+
+### Photo-led landing preview · 2026-12-18
+
+- Local preview based on production `092a314`. The hero uses the approved squat photo and a single guest-workout button. The recorded rep sits below the hero with details available on demand. The camera privacy section keeps its framing examples.
+- Frontend build, TypeScript, strict lint, and 235 tests passed. Backend suite passed with 133 tests and one skip. Verified the layout, replay count, focus, and camera-off behavior at 390, 1290, and 1440 px in Day and Night. Browser checks used simulated viewport sizes. The new hero uses the existing 1200 px source at a smaller display width.
+- The coach and gear draft `a0f3958` diverged from production at `0b350a9`. Each side has five unique commits. Only `PROJECT_STATE.md`, `WorkoutExerciseRunner.tsx`, and `workout_reducer.ts` changed on both sides. Review the framing behavior and state updates before integrating that draft. The physical phone pilot remains pending.
 
 ### FitVision Field Test stage · landing release (2026-12-17)
 
@@ -320,6 +326,8 @@ The Neon workflow guided temporary-branch migration testing, direct migration co
 
 ## 5. In progress
 
+- [ ] User review of desktop and mobile screenshots on `feat/landing-visual-preview`. Publish only after separate approval.
+
 - [x] Scroll-header deployed to Vercel, deployment dpl_G22ZRuuiV24RgJ4NzzydzwJ47EGy, commit 417a759. Hosted 390 and 1440 px checks passed with motion on and reduced motion. Verified downward hiding, upward reveal, menu use, keyboard focus and return to the top. Render API and Neon settings were unchanged. Screenshots are FitVision-live-scroll-hidden-390.jpg, FitVision-live-scroll-revealed-390.jpg and corresponding 1440 images in the existing Codex visualizations folder.
 
 - [x] Session 45 on feat/scroll-header. Header behavior passed browser checks at 390 and 1440 px with reduced motion on and off. Frontend deployment is next.
@@ -331,6 +339,8 @@ The Neon workflow guided temporary-branch migration testing, direct migration co
 - [ ] Awaiting user review of `fix/deploy-hardening` before deploying to Vercel + Render + Neon (configure production env vars including matching `BFF_PROXY_SECRET` on Vercel & Render).
 
 ## 6. Next (recommended order)
+
+- Review the photo-led local landing preview and confirm whether to publish it. If the coach and gear draft proceeds, use an isolated integration branch from the approved landing base and verify the guided squat and draft migrations with disposable data.
 
 - Review the deployed site, verify real-phone camera behavior and all six exercises with real movements, then decide whether to replace the original hero and upgrade hosting. Keep future database migrations separate from the limited app login. Review unused Railway trial resources before deleting them.
 
@@ -533,9 +543,10 @@ Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new N
 | 41 | 2026-12-14 | Codex | Simplified homepage, navigation, exercise choices and privacy message. Production build, strict lint, type check and 208 frontend tests passed. Backend before and after 123 passed, 1 skipped, 86 warnings. Physical desktop webcam reconnected after a simulated track interruption. | frontend/src/app/page.tsx, frontend/src/app/globals.css, frontend/src/components/landing/PrivacySection.tsx, frontend/src/components/landing/TaglineReveal.tsx, frontend/src/components/landing/WorkflowSection.tsx, frontend/src/components/landing/ExercisesSection.tsx, frontend/src/components/landing/ReturnLoopSection.tsx, frontend/src/components/landing/CtaSection.tsx, frontend/src/components/landing/LandingNavbar.tsx, frontend/src/components/landing/LandingFooter.tsx, frontend/src/components/layout/MenuOverlay.tsx, frontend/tests/landing_page.test.ts, frontend/tests/storytelling_ux.test.tsx, PROJECT_STATE.md |
 | 42 | 2026-12-14 | Codex | Added five approved WebP exercise photos and responsive image sizing. Checked 11 widths. Build, lint, TypeScript and 209 frontend tests passed. Backend before and after 123 passed, 1 skipped, 86 warnings. | frontend/src/app/globals.css, frontend/src/components/landing/ExercisesSection.tsx, frontend/tests/landing_page.test.ts, PROJECT_STATE.md, frontend/public/images/editorial/exercise-pushup.webp, frontend/public/images/editorial/exercise-situp.webp, frontend/public/images/editorial/exercise-pullup.webp, frontend/public/images/editorial/exercise-jumpingjack.webp, frontend/public/images/editorial/exercise-latpulldown.webp |
 | 43 | 2026-12-14 | Codex | Local pose assets, retry deduplication, database readiness, login and headers, deployment checks and signed-in browser verification. No commit or deployment. | See session 43 file list in section 4. |
+| 47 | 2026-12-18 | Codex | Prepared the photo-led landing preview and compared the public and draft histories. Captured desktop and mobile screenshots for review before publication. | PROJECT_STATE.md, frontend/src/app/globals.css, frontend/src/components/landing/{HeroSection,RecoveryReadout,RepEvidenceSection,SquatProof}.tsx, frontend/src/components/landing/RepEvidenceSection.module.css, frontend/tests/{landing_page.test.ts,squat_proof.test.tsx} |
 
 ---
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. User approved checked consolidation into main via PR #8. Check its GitHub merge result and main SHA before further work. Preserve feat/scroll-header and release/fitvision-20261214 because explicit deployments refer to them. Vercel and Render remain on their already tested releases. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. Use relevant skills for every task. No further main changes, deployments or database changes are implied by this review. Remaining product work includes real-phone camera testing, real-movement accuracy, cold-start performance and user review. Never print credentials.
+Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. Await screenshot review before publishing feat/landing-visual-preview, which was based on Vercel production commit 092a314. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. The coach and gear draft a0f3958 is a separate history. Reconcile workout framing with the production workout entry only on a separately approved integration branch. Test migrations on disposable data and verify the physical phone camera flow before production review. Use the relevant skills and never print credentials.

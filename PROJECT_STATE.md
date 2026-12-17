@@ -3,10 +3,15 @@
 > Every AI agent: read this first. Update it at the end of every session (see AGENTS.md section 9).
 > Progress percentages are rough estimates, not measurements. Update honestly.
 
-**Last updated:** 2026-12-18 | **Session #:** 49
+**Last updated:** 2026-12-18 | **Session #:** 50
 **Updated by:** Codex (GPT-6) on feat/landing-navigation-preview
 **Repo:** https://github.com/SAGETOAD-source/fitvision (branch `main`)
 **Owner:** Krishnendu | **Dev environment:** Windows, Antigravity IDE
+
+### Live release consolidated on GitHub · 2026-12-18
+
+- PR [#15](https://github.com/SAGETOAD-source/fitvision/pull/15) merged the live release branch into `main` at `47d161d`. The merge tree matches the tested source at `c6ccec9`. The earlier release consolidation PR #8 is also marked merged. Both branch and pull request CI passed before the merge.
+- After merging, the public site still resolved to Vercel deployment `dpl_C9DmWT5MUQN9rpi2ynYt7CJPsQTi`, the Render API readiness returned HTTP 200, and the public homepage and menu passed at 1440 and 390 px. Vercel has no Git link. Render still follows `release/fitvision-20261214` with auto-deploy off.
 
 ### Homepage published · 2026-12-18
 
@@ -560,9 +565,10 @@ Session 44 completed on 2026-12-15 with Codex. Deployed Vercel, Render and new N
 | 47 | 2026-12-18 | Codex | Prepared the photo-led landing preview and compared the public and draft histories. Captured desktop and mobile screenshots for review before publication. | PROJECT_STATE.md, frontend/src/app/globals.css, frontend/src/components/landing/{HeroSection,RecoveryReadout,RepEvidenceSection,SquatProof}.tsx, frontend/src/components/landing/RepEvidenceSection.module.css, frontend/tests/{landing_page.test.ts,squat_proof.test.tsx} |
 | 48 | 2026-12-18 | Codex | Simplified the homepage header, menu and footer, then verified and captured desktop and mobile local previews. | PROJECT_STATE.md, frontend/src/app/{page.tsx,fitvision-edition.css}, frontend/src/components/landing/{LandingNavbar,LandingFooter}.tsx, frontend/src/components/layout/MenuOverlay.tsx, frontend/tests/{landing_page.test.ts,site_shell.test.tsx} |
 | 49 | 2026-12-18 | Codex | Published approved frontend commit b13d689 to Vercel. Public desktop and mobile checks passed in Day and Night. | PROJECT_STATE.md |
+| 50 | 2026-12-18 | Codex | Pushed the live release branch, merged PR #15 after GitHub checks, and verified the production deployment and public desktop and mobile homepage after the merge. | PROJECT_STATE.md |
 
 ---
 
 ## 11. Handoff prompt (rewrite at end of each session; paste into the next AI)
 
-Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. Production Vercel now serves the frontend from b13d689, with the photo-led homepage and updated navigation. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. The coach and gear draft a0f3958 is a separate history. Reconcile workout framing with the production workout entry only on a separately approved integration branch. Test migrations on disposable data and verify the physical phone camera flow before production review. Use the relevant skills and never print credentials.
+Work only in C:/fv-site. Read PROJECT_STATE.md and AGENTS.md. GitHub main at 47d161d contains the live release, and Vercel serves its frontend from b13d689. Render auto-deploy is off. Keep personal ProgressAccordion.tsx formatting and FITVISION_DESIGN_SPEC.md uncommitted. The coach and gear draft a0f3958 is a separate history. Reconcile workout framing with the production workout entry only on a separately approved integration branch. Test migrations on disposable data and verify the physical phone camera flow before production review. Use the relevant skills and never print credentials.

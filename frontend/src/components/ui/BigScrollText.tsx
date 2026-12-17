@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 export interface BigScrollTextProps {
   text?: string;
@@ -19,14 +20,10 @@ export function BigScrollText({
 }: BigScrollTextProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [offsetPx, setOffsetPx] = useState(0);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (mq?.matches) {
-      setOffsetPx(0);
-      return;
-    }
+    if (reducedMotion) return;
 
     let rafId = 0;
 
@@ -48,7 +45,7 @@ export function BigScrollText({
       }
     };
 
-    updateOffset();
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
 
@@ -57,7 +54,7 @@ export function BigScrollText({
       window.removeEventListener("resize", onScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [reducedMotion]);
 
   return (
     <div
@@ -68,7 +65,7 @@ export function BigScrollText({
     >
       <div
         className="flex justify-center will-change-transform motion-reduce:transform-none"
-        style={{ transform: `translate3d(${offsetPx}px, 0, 0)` }}
+        style={{ transform: `translate3d(${reducedMotion ? 0 : offsetPx}px, 0, 0)` }}
       >
         <span className="font-display font-black uppercase whitespace-nowrap tracking-tighter text-5xl sm:text-8xl lg:text-[136px] leading-none fv-outline-display">
           {text}

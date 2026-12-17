@@ -318,7 +318,7 @@ describe("Phase 5 Pages: Dashboard, History & Profile", () => {
 });
 
 describe("PageTransition safety & mode rules (UI Requirements Section 2)", () => {
-  it("plays sweep across normal and /workout routes, uses 150ms fade under reduced motion, and skips same route", () => {
+  it("plays sweep on ordinary navigation, uses 150ms fade under reduced motion, and skips workout entry", () => {
     expect(
       shouldPlayPageTransition({
         currentPath: "/",
@@ -350,7 +350,7 @@ describe("PageTransition safety & mode rules (UI Requirements Section 2)", () =>
       })
     ).toBe("fade");
 
-    // Entering or leaving /workout -> plays transition cleanly while camera hook handles lifecycle
+    // Exiting /workout still transitions; entering does not delay camera setup.
     expect(
       shouldPlayPageTransition({
         currentPath: "/workout",
@@ -364,7 +364,14 @@ describe("PageTransition safety & mode rules (UI Requirements Section 2)", () =>
         targetPath: "/workout",
         prefersReducedMotion: false,
       })
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      getTransitionMode({
+        currentPath: "/routines",
+        targetPath: "/workout?exercise=squat",
+        prefersReducedMotion: true,
+      })
+    ).toBe("none");
 
     // Same route -> skipped
     expect(
@@ -383,20 +390,20 @@ describe("PageTransition safety & mode rules (UI Requirements Section 2)", () =>
     ).toBe("none");
   });
 
-  it("mounts non-blocking overlay with dot-matrix headline on /workout and normal routes, and uses fade under reduced motion", () => {
+  it("mounts non-blocking overlay with dot-matrix headline on normal routes and uses fade under reduced motion", () => {
     mockPathname = "/";
     const { container } = render(
       <div>
         <PageTransition />
-        <a href="/workout?exercise=squat">Go Workout</a>
+        <a href="/dashboard">Go Dashboard</a>
       </div>
     );
 
-    fireEvent.click(screen.getByText("Go Workout"));
+    fireEvent.click(screen.getByText("Go Dashboard"));
     const overlay = screen.getByTestId("page-transition-overlay");
     expect(overlay).toHaveClass("pointer-events-none");
     expect(overlay).toHaveAttribute("data-transition-mode", "sweep");
-    expect(screen.getByTestId("page-transition-headline")).toHaveTextContent("WORKOUT");
+    expect(screen.getByTestId("page-transition-headline")).toHaveTextContent("DASHBOARD");
 
     // Browser back/forward resets active overlay immediately
     fireEvent(window, new PopStateEvent("popstate"));

@@ -3,13 +3,7 @@ FROM python:3.11-slim AS builder
 
 WORKDIR /app
 
-# System deps required by opencv-python-headless / mediapipe at build time.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1 \
-    libglib2.0-0 \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt .
+COPY Backend/requirements.txt .
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir -r requirements.txt
@@ -20,23 +14,16 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1 \
-    libglib2.0-0 \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd -r fitvision && useradd -r -g fitvision fitvision
+RUN groupadd -r fitvision && useradd -r -g fitvision fitvision
 
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-COPY app/ ./app/
-COPY alembic/ ./alembic/
-COPY alembic.ini ./
-# Trained models are expected to live at ../models relative to this
-# working directory, matching exercises_config.py's model_path
-# entries - mount or COPY them in depending on your deploy target.
-# Example if baking models into the image:
-#   COPY models/ ../models/
+COPY Backend/app/ ./app/
+COPY Backend/alembic/ ./alembic/
+COPY Backend/alembic.ini ./
+COPY --chown=fitvision:fitvision models/rf_*_model.pkl /models/
+ENV MODELS_DIR=/models
 
 RUN chown -R fitvision:fitvision /app
 USER fitvision

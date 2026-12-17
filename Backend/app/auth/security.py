@@ -9,7 +9,7 @@ tested, and has zero FastAPI imports.
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from jose import JWTError, jwt
+import jwt
 from passlib.context import CryptContext
 
 from app.config import get_settings
@@ -40,7 +40,11 @@ def create_access_token(subject: str, expires_minutes: Optional[int] = None) -> 
 def decode_access_token(token: str) -> Optional[str]:
     """Returns the subject (user id, as a string) if valid, else None."""
     try:
-        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
-        return payload.get("sub")
-    except JWTError:
+        payload = jwt.decode(
+            token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm],
+            options={"require": ["sub", "exp"]},
+        )
+        subject = payload.get("sub")
+        return subject if isinstance(subject, str) and subject else None
+    except jwt.InvalidTokenError:
         return None

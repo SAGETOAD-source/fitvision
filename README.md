@@ -1,6 +1,6 @@
 # 🏋️ FitVision
 
-**AI-powered fitness coaching in your browser — no wearables, no gym equipment, just your camera.**
+**Real-time rep counting and form feedback in your browser.**
 
 FitVision uses computer vision and machine learning to count your exercise reps in real time and give you live form feedback, right from a webcam. Pick a body goal, get a workout routine, and let the model watch your form while you train.
 
@@ -23,12 +23,12 @@ Camera Feed → MediaPipe Pose Estimation → Joint Angle Calculation → Random
 ```
 
 1. **Pose estimation** — [MediaPipe](https://developers.google.com/mediapipe) detects 33 body landmarks per frame
-2. **Feature engineering** — joint angles (e.g. knee, elbow, torso) are computed using `numpy.arctan2`
+2. **Feature engineering** — the browser computes joint angles with `Math.atan2` in the order expected by the classifier
 3. **Classification** — a per-exercise **Random Forest model** predicts the current pose state (e.g. `squat_up` / `squat_down`)
 4. **Rep counting** — a debounced state machine confirms genuine reps and filters out noise
 5. **Feedback** — depth/range checks generate real-time coaching cues
 
-All exercise-specific logic (landmarks, thresholds, model paths) lives in a single config file, so adding a new exercise doesn't require writing a new script.
+The browser uses the exercise snapshot and exported JSON classifiers. Keep the two Python exercise configurations in sync and preserve feature order when exporting models.
 
 ---
 
@@ -39,11 +39,11 @@ FitVision is built in three layers:
 | Layer | Status | Details |
 |---|---|---|
 | **ML Pipeline** | ✅ Complete | MediaPipe + Random Forest, trained on Kaggle data, unified config-driven live prediction |
-| **Backend API** | 🟡 In Progress | FastAPI, JWT auth, session management, SQLModel ORM, Alembic migrations, Dockerized |
-| **Frontend** | 🔜 Planned | React/Next.js + MediaPipe.js (client-side pose estimation) |
-| **Cloud Deployment** | 🔜 Planned | Railway / Render / Fly.io |
+| **Backend API** | Implemented | FastAPI, JWT auth, sessions, SQLModel, Alembic and Docker build definition |
+| **Frontend** | Implemented | Next.js, React and local MediaPipe tracking |
+| **Cloud deployment** | Pending | Verify the release checklist and provide production settings |
 
-> **Important design decision:** video never leaves the browser. Pose estimation runs client-side via MediaPipe.js; only landmark/angle data is sent to the backend for validation and session tracking.
+> The browser performs pose estimation, classification and rep counting locally. Signed-in workouts send the exercise, rep count and start and end times for history. The separate prediction API accepts joint angles. Camera frames stay on the device.
 
 ### API Endpoints
 
@@ -62,7 +62,7 @@ All application routes use the `/v1` prefix, except health checks:
 | `POST` | `/v1/session/start` | Yes | Start a rep-counting session for an exercise |
 | `POST` | `/v1/predict` | Yes | Send joint angles -> get state prediction, rep count, and feedback |
 | `POST` | `/v1/session/end` | Yes | End session via JSON body `{"session_id": "..."}` and save workout summary |
-| `POST` | `/v1/workouts` | Yes | Manually record completed workout with server-side UUID session ID |
+| `POST` | `/v1/workouts` | Yes | Save a segment. Repeat its `Idempotency-Key` UUID on retry. |
 | `GET` | `/v1/workouts` | Yes | Query paginated workout history (newest first, limit/offset) |
 | `GET` | `/v1/stats` | Yes | Personal training stats (totals, reps per exercise, UTC streak, 7-day breakdown) |
 
@@ -84,9 +84,11 @@ All application routes use the `/v1` prefix, except health checks:
 - Thread-safe TTL-based session management
 - Dockerized, with liveness/readiness health checks
 
-**Frontend** *(planned)*
-- React / Next.js
-- MediaPipe.js for in-browser pose estimation
+**Frontend**
+The production release uses request-specific script nonces. Deployment targets are Vercel for the website and Render for the API, with the existing Neon database. The root render.yaml defines the free API service.
+- React 19 and Next.js 16 App Router
+- Local MediaPipe Tasks Vision and JSON classifiers
+- Server routes for cookie-based sign-in and authenticated API calls
 
 ---
 
@@ -96,12 +98,13 @@ All application routes use the `/v1` prefix, except health checks:
 fitvision/
 ├── src/
 │   ├── live_predict.py         # Unified live prediction driver (all exercises)
-│   ├── exercises_config.py     # Single source of truth: landmarks, thresholds, paths
+│   ├── exercises_config.py     # Training configuration and feature order
 │   ├── pose_utils.py           # Shared angle/landmark math
 │   └── train_*.py              # Per-exercise model training scripts
 ├── data/                       # Prepared training datasets (CSV)
 ├── models/                     # Trained .pkl Random Forest models
 ├── Backend/                    # FastAPI backend (routers/services/schemas/alembic)
+├── frontend/                   # Next.js site, browser tracking and tests
 ├── logs/                       # Session CSV logs (auto-generated)
 ├── raw_videos/                 # Source videos for testing/training
 ├── ARCHITECTURE.md             # System design + diagrams
@@ -113,54 +116,64 @@ fitvision/
 
 ## 🚀 Getting Started
 
-### Prerequisites
-- Python 3.10+
-- A webcam (for live testing) or recorded video files
+### Local web app on Windows
 
-### Setup
+Use Python 3.12, Node.js 22 and npm. Start two PowerShell terminals in the repository root. Use a local development configuration, and check that your settings point at a disposable database before starting the API. The default SQLite database lives under `Backend/`.
 
-```bash
-# Clone and enter the project
-git clone <repo-url>
-cd fitvision
+**Terminal 1 · API**
 
-# Create and activate a virtual environment
-python -m venv venv
-venv\Scripts\activate        # Windows
-source venv/bin/activate     # macOS/Linux
-
-# Install dependencies
-pip install -r requirements.txt
+```powershell
+Set-Location Backend
+py -3.12 -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+$env:ENVIRONMENT = "development"
+$env:DATABASE_URL = "sqlite:///./fitvision-local.db"
+$env:CORS_ORIGINS = "http://127.0.0.1:3003"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
-### Run live prediction
+Check [API readiness](http://127.0.0.1:8000/health/ready). It requires a database connection and all six classifiers in `models/`.
 
-```bash
-cd src
+**Terminal 2 · Website**
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+$env:BACKEND_URL = "http://127.0.0.1:8000"
+$env:APP_ORIGIN = "http://127.0.0.1:3003"
+npm.cmd run build
+npm.cmd run start -- --hostname 127.0.0.1 --port 3003
+```
+
+Open [FitVision](http://127.0.0.1:3003). For active development use `npm.cmd run dev -- --hostname 127.0.0.1 --port 3003`. Stop the old frontend before rebuilding in the same folder. A running server can keep references to chunks from its previous build.
+
+Both `predev` and `prebuild` prepare `public/vision/`. The first clean build needs access to Google's versioned Pose Landmarker Lite model. The script verifies SHA-256, reuses a valid copy, and pairs the loaders and WebAssembly from the installed MediaPipe package. Run `npm.cmd run prepare:vision` to prefill the cache. Include the generated public directory with the deployment. Browsers load tracking assets from the app origin.
+
+### Verification
+
+In the activated backend environment run `python -m pytest -q` from `Backend/`. Only set `TEST_DATABASE_URL` to an isolated PostgreSQL test database. See the [backend guide](Backend/BACKEND_README.md) for migrations, Docker, settings and rollback.
+
+From `frontend/` run these checks.
+
+```powershell
+npm.cmd run lint -- --max-warnings=0
+npx.cmd --no-install tsc --noEmit
+npm.cmd test
+npm.cmd audit --omit=dev
+npm.cmd run build
+```
+
+GitHub Actions also defines a PostgreSQL smoke test and an image build with a readiness check. Verify camera permission, interruption, reconnect and rep accuracy on real devices before launch.
+
+### Optional Python camera demo
+
+Use a separate Python 3.12 environment with the root `requirements.txt`. From the project root run the demo for one exercise. Without a video path the script opens your camera.
+
+```powershell
+Set-Location src
 python live_predict.py squat
-python live_predict.py pushup ../raw_videos/pushup.mp4
-python live_predict.py latpulldown
 ```
-
-Supported exercises: `squat`, `pushup`, `situp`, `pullup`, `jumpingjack`, `latpulldown`
-
-If no video path is given, it defaults to your webcam.
-
-### Run the backend
-
-```bash
-cd Backend
-copy .env.example .env       # set DATABASE_URL for Postgres, or leave default for SQLite
-alembic upgrade head         # apply migrations
-uvicorn app.main:app --reload
-```
-
----
-
-## 🧪 Testing
-
-- **Automated tests:** 105 passing — unit tests for rep-counting logic, real-model integration tests, schema/route validation, profile & routine rules, workout history & stats calculations, plus auth and Postgres smoke tests against an isolated SQLite DB or real Neon Postgres
-- **Manual validation:** end-to-end tested via PowerShell (session start → live prediction with debounced state transitions → correct rep counting with depth feedback → session end)
 
 ---
 
@@ -169,7 +182,7 @@ uvicorn app.main:app --reload
 - **Rep-count direction differs by exercise** — squat/push-up count on reaching *"up"*; sit-up/pull-up/jumping-jack/lat-pulldown count on reaching *"down"*. This is centralized in `exercises_config.py` rather than hardcoded per script.
 - **Jumping jack needs dual-signal validation** — both arm range *and* leg range must swing far enough before a rep counts, preventing false positives from partial movement.
 - **Debouncing (N=4 stable frames)** and **minimum valid range checks** prevent noise near threshold boundaries from being counted as real reps.
-- **Model version pinning matters** — MediaPipe `1.0.0` broke functionality that worked fine on `0.10.14`.
+- **Version alignment** — use scikit-learn 1.9.0 for the supplied classifiers and keep each browser MediaPipe runtime paired with its installed JavaScript package.
 
 ### ⚠️ Known Limitations
 
@@ -180,10 +193,10 @@ uvicorn app.main:app --reload
 
 ## 🗺️ Roadmap
 
-- [ ] Client-side React/Next.js frontend with MediaPipe.js
-- [ ] Onboarding flow UI (connects to existing `UserProfile` backend table)
-- [ ] Routine recommendation engine (rules-based, matches goals → workout plans)
-- [ ] Cloud deployment (Railway / Render / Fly.io)
+- [x] Local browser tracking for six exercises
+- [x] Onboarding, recommendations, workout saving, training history, dashboard and profile
+- [ ] Validate the container, PostgreSQL migrations, dependency findings and real-device camera behavior
+- [ ] Configure and verify the production services
 
 ---
 
@@ -197,4 +210,4 @@ uvicorn app.main:app --reload
 
 ## 📜 License
 
-*Add your license here (e.g. MIT).*
+No project license has been selected. Review asset rights and third-party notices before distribution.

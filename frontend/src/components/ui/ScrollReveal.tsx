@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 export interface ScrollRevealProps {
   children: React.ReactNode;
@@ -21,22 +22,12 @@ export function ScrollReveal({
   delayMs = 0,
   distancePx = 28,
 }: ScrollRevealProps) {
-  const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useReducedMotion();
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (mq?.matches) {
-      setReducedMotion(true);
-      setVisible(true);
-      return;
-    }
-
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    if (reducedMotion || typeof IntersectionObserver === "undefined") {
       setVisible(true);
       return;
     }
@@ -63,7 +54,7 @@ export function ScrollReveal({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [reducedMotion]);
 
   const show = visible || reducedMotion;
 

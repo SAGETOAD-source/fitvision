@@ -174,6 +174,22 @@ describe("Site Shell: BigScrollText", () => {
 });
 
 describe("Site Shell: LandingNavbar & MenuOverlay", () => {
+  it("keeps secondary homepage destinations and theme controls in the menu", () => {
+    render(<LandingNavbar home />);
+    const trigger = screen.getByRole("button", { name: "Open navigation menu" });
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toContainElement(screen.getByRole("link", { name: "Motion Lab" }));
+    expect(dialog).toContainElement(screen.getByRole("link", { name: "Sign up" }));
+    expect(dialog.querySelector('button[aria-label="Night mode"]')).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close navigation menu" })).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+  });
+
   it("opens full-screen MenuOverlay from circular MENU button and closes on Escape returning focus", () => {
     render(<LandingNavbar />);
 

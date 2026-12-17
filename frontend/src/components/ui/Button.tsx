@@ -17,22 +17,19 @@ export interface ButtonProps
   children: React.ReactNode;
 }
 
-const TEXT_CELL_SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "px-4 py-2 text-xs min-h-[38px]",
-  md: "px-6 py-2.5 text-xs sm:text-sm min-h-[46px]",
-  lg: "px-8 py-3.5 text-sm sm:text-base min-h-[54px]",
+const SIZE_CLASSES: Record<ButtonSize, string> = {
+  sm: "min-h-11 px-4 py-2 gap-2 text-xs",
+  md: "min-h-12 px-5 py-2.5 gap-3 text-sm",
+  lg: "min-h-12 px-5 py-3 gap-3 text-sm sm:min-h-14 sm:px-7 sm:gap-4 sm:text-base",
 };
 
-const ICON_CELL_SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "w-[38px] min-h-[38px]",
-  md: "w-[46px] min-h-[46px]",
-  lg: "w-[54px] min-h-[54px]",
-};
-
-const GHOST_SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "py-1.5 text-xs gap-1.5",
-  md: "py-2 text-xs sm:text-sm gap-2",
-  lg: "py-2.5 text-sm sm:text-base gap-2.5",
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  primary:
+    "rounded-full overflow-hidden border border-white/10 bg-brand text-white motion-reduce:hover:bg-brand-hover motion-reduce:focus-visible:bg-brand-hover",
+  secondary:
+    "rounded-full overflow-hidden border border-white/40 bg-black/20 text-white hover:border-white/80 focus-visible:border-white motion-reduce:hover:bg-brand motion-reduce:focus-visible:bg-brand",
+  ghost:
+    "bg-transparent text-white hover:text-accent active:text-accent data-[tap-active=true]:text-accent",
 };
 
 function DoubleChevron({ className = "" }: { className?: string }) {
@@ -70,15 +67,7 @@ function DoubleChevron({ className = "" }: { className?: string }) {
   );
 }
 
-/**
- * FitVision shared Button primitive:
- * - Uses shared .fv-btn-interactive press/hover/focus/disabled state contract.
- * - Primary & Secondary: Two cells in one outlined shape (text cell + black square chevron cell).
- * - Desktop hover / focus-visible / active press / mobile touch tap all trigger the burgundy fill
- *   sweep and staggered double-chevron slide cleanly.
- * - On touch taps with href, marks data-fv-touch-tap so tap sweep overlaps with page transition.
- * - Ghost: inline label + double chevron with underline sweep.
- */
+// Keep the touch sweep visible while the route transition begins.
 export function Button({
   variant = "primary",
   size = "md",
@@ -121,8 +110,11 @@ export function Button({
 
   const sharedInteractiveClasses = [
     "fv-btn-interactive",
-    "group relative inline-flex items-stretch select-none",
-    "font-display font-bold uppercase tracking-wider text-white",
+    "group relative isolate inline-flex max-w-full items-center justify-center select-none align-middle",
+    "font-sans font-semibold leading-tight text-center tracking-normal",
+    SIZE_CLASSES[size],
+    VARIANT_CLASSES[variant],
+    variant === "ghost" ? "!px-0" : "",
     "active:scale-[0.95] motion-reduce:transition-none motion-reduce:active:scale-100 motion-reduce:active:translate-y-0",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base",
     isDisabled ? "opacity-50 cursor-not-allowed pointer-events-none" : "cursor-pointer",
@@ -138,76 +130,30 @@ export function Button({
     />
   ) : null;
 
-  let variantContainerClasses = "";
-  let innerMarkup: React.ReactNode = null;
-
-  if (variant === "ghost") {
-    variantContainerClasses = `items-center ${GHOST_SIZE_CLASSES[size]} bg-transparent text-white hover:text-accent active:text-accent data-[tap-active=true]:text-accent motion-reduce:hover:text-accent`;
-    innerMarkup = (
-      <>
-        <span className="relative z-10 inline-flex items-center gap-2">
-          {spinnerNode}
-          <span>{labelContent}</span>
-        </span>
-        <DoubleChevron className="relative z-10 text-accent" />
-        {/* Underline sweep */}
+  const innerMarkup = (
+    <>
+      {variant === "ghost" ? (
         <span
           aria-hidden="true"
           data-testid="button-underline-sweep"
-          className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-brand origin-left scale-x-0 transition-transform duration-300 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 group-active:scale-x-100 group-data-[tap-active=true]:scale-x-100 motion-reduce:hidden"
+          className="pointer-events-none absolute bottom-1 inset-x-0 h-px bg-accent origin-left scale-x-0 transition-transform duration-200 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 group-active:scale-x-100 group-data-[tap-active=true]:scale-x-100 motion-reduce:hidden"
         />
-      </>
-    );
-  } else {
-    const isPrimary = variant === "primary";
-    variantContainerClasses = isPrimary
-      ? "overflow-hidden border border-brand hover:border-accent active:border-accent data-[tap-active=true]:border-accent bg-bg-base"
-      : "overflow-hidden border border-white hover:border-accent active:border-accent data-[tap-active=true]:border-accent bg-bg-base";
-
-    const textCellBaseClasses = isPrimary
-      ? "bg-brand text-white motion-reduce:group-hover:bg-brand-hover motion-reduce:group-focus-visible:bg-brand-hover motion-reduce:group-active:bg-brand-hover motion-reduce:group-data-[tap-active=true]:bg-brand-hover"
-      : "bg-bg-base text-white motion-reduce:group-hover:bg-brand motion-reduce:group-focus-visible:bg-brand motion-reduce:group-active:bg-brand motion-reduce:group-data-[tap-active=true]:bg-brand";
-
-    const textCellSweepClasses = isPrimary ? "bg-brand-hover" : "bg-brand";
-
-    const squareDividerClasses = isPrimary
-      ? "border-l border-border-subtle"
-      : "border-l border-white/40";
-
-    innerMarkup = (
-      <>
-        {/* Cell 1: Text Cell */}
+      ) : (
         <span
-          data-testid="button-text-cell"
-          className={`relative overflow-hidden inline-flex items-center justify-center gap-2 transition-colors duration-200 ${TEXT_CELL_SIZE_CLASSES[size]} ${textCellBaseClasses}`}
-        >
-          <span
-            aria-hidden="true"
-            data-testid="button-fill-sweep"
-            className={`pointer-events-none absolute inset-0 -translate-x-full transition-transform duration-200 ease-out group-hover:translate-x-0 group-focus-visible:translate-x-0 group-active:translate-x-0 group-data-[tap-active=true]:translate-x-0 motion-reduce:hidden ${textCellSweepClasses}`}
-          />
-          <span className="relative z-10 inline-flex items-center gap-2">
-            {spinnerNode}
-            <span>{labelContent}</span>
-          </span>
-        </span>
+          aria-hidden="true"
+          data-testid="button-fill-sweep"
+          className={`pointer-events-none absolute inset-0 -translate-x-full transition-transform duration-200 ease-out group-hover:translate-x-0 group-focus-visible:translate-x-0 group-active:translate-x-0 group-data-[tap-active=true]:translate-x-0 motion-reduce:hidden ${variant === "primary" ? "bg-brand-hover" : "bg-brand"}`}
+        />
+      )}
+      <span className="relative inline-flex min-w-0 items-center gap-2" data-testid="button-text-cell">
+        {spinnerNode}
+        <span className="[overflow-wrap:anywhere]">{labelContent}</span>
+      </span>
+      <DoubleChevron className={variant === "ghost" ? "relative shrink-0 text-accent" : "relative shrink-0"} />
+    </>
+  );
 
-        {/* Cell 2: Black Square Cell with Double Chevron » */}
-        <span
-          data-testid="button-chevron-cell"
-          className={`relative overflow-hidden inline-flex items-center justify-center shrink-0 bg-bg-base text-white transition-colors duration-200 motion-reduce:group-hover:bg-brand motion-reduce:group-focus-visible:bg-brand motion-reduce:group-active:bg-brand motion-reduce:group-data-[tap-active=true]:bg-brand ${ICON_CELL_SIZE_CLASSES[size]} ${squareDividerClasses}`}
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -translate-x-full bg-brand transition-transform duration-200 ease-out group-hover:translate-x-0 group-focus-visible:translate-x-0 group-active:translate-x-0 group-data-[tap-active=true]:translate-x-0 motion-reduce:hidden"
-          />
-          <DoubleChevron className="relative z-10" />
-        </span>
-      </>
-    );
-  }
-
-  const combinedClassName = `${sharedInteractiveClasses} ${variantContainerClasses} ${className}`.trim();
+  const combinedClassName = `${sharedInteractiveClasses} ${className}`.trim();
 
   if (asChild && React.isValidElement(children)) {
     const child = children as React.ReactElement<Record<string, unknown>>;

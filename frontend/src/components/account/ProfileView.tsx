@@ -60,10 +60,10 @@ export function ProfileView() {
     refresh,
   } = useAuth();
 
-  const [bodyGoal, setBodyGoal] = useState<BodyGoal>("muscular");
-  const [focusSelection, setFocusSelection] =
-    useState<FocusSelection>("balanced");
-  const [hydrated, setHydrated] = useState(false);
+  const [goalDraft, setBodyGoal] = useState<BodyGoal>();
+  const [focusDraft, setFocusSelection] = useState<FocusSelection>();
+  const bodyGoal = goalDraft ?? profile?.body_goal ?? "muscular";
+  const focusSelection = focusDraft ?? profile?.focus_area ?? "balanced";
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -75,14 +75,6 @@ export function ProfileView() {
       router.replace("/login?next=%2Fprofile");
     }
   }, [sessionExpired, router]);
-
-  useEffect(() => {
-    if (!isLoading && profile && !hydrated) {
-      if (profile.body_goal) setBodyGoal(profile.body_goal);
-      setFocusSelection(profile.focus_area ?? "balanced");
-      setHydrated(true);
-    }
-  }, [isLoading, profile, hydrated]);
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

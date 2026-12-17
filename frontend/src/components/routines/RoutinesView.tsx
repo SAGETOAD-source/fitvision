@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button, Card, LoadingSpinner, SectionLabel } from "@/components/ui";
@@ -20,11 +20,6 @@ type FocusOptionValue = FocusArea | null;
 
 interface SnapshotExerciseEntry {
   display_name: string;
-  signals: Record<string, { feature_name: string }>;
-  count_on: string;
-  min_valid_range: number;
-  good_depth_threshold: number | null;
-  form_warnings: Record<string, { message?: string }>;
 }
 
 const SNAPSHOT_EXERCISES = exercisesSnapshot.exercises as Record<
@@ -45,18 +40,14 @@ const FOCUS_TABS: ReadonlyArray<{ value: FocusOptionValue; label: string }> = [
   { value: "core", label: "Core" },
 ];
 
-function getExerciseCue(entry: SnapshotExerciseEntry): string {
-  if (typeof entry.good_depth_threshold === "number") {
-    return `Depth cue <= ${entry.good_depth_threshold}°`;
-  }
-  const warningMsg = Object.values(entry.form_warnings || {}).find(
-    (w) => typeof w?.message === "string"
-  )?.message;
-  if (warningMsg) {
-    return `Form cue: ${warningMsg}`;
-  }
-  return `Min range >= ${entry.min_valid_range}°`;
-}
+const CUES: Record<ValidExerciseKey, string> = {
+  squat: "Keep your heels down as you sit back.",
+  pushup: "Lower your chest and hips together.",
+  situp: "Keep your feet planted as you sit up.",
+  jumpingjack: "Raise your arms as you jump your feet apart.",
+  pullup: "Pull up smoothly and lower with control.",
+  latpulldown: "Draw your elbows down toward your sides.",
+};
 
 /**
  * Public Recommendation Hub (/routines):
@@ -73,39 +64,35 @@ export function RoutinesView() {
     updateProfile,
   } = useAuth();
 
-  const [selectedGoal, setSelectedGoal] = useState<BodyGoal>("muscular");
-  const [selectedFocus, setSelectedFocus] = useState<FocusOptionValue>(null);
-  const [initializedSelection, setInitializedSelection] = useState(false);
+  const [goalDraft, setSelectedGoal] = useState<BodyGoal>();
+  const [focusDraft, setSelectedFocus] = useState<FocusOptionValue>();
+  const selectedGoal = goalDraft ?? profile?.body_goal ?? "muscular";
+  // null is an explicit "Balanced" selection, distinct from an untouched field.
+  const selectedFocus = focusDraft === undefined ? profile?.focus_area ?? null : focusDraft;
 
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = JSON.stringify([selectedGoal, selectedFocus, attempt]);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const routineLoading = loadedKey !== requestKey;
   const [routine, setRoutine] = useState<RoutineResponse | null>(null);
-  const [routineLoading, setRoutineLoading] = useState(true);
   const [routineError, setRoutineError] = useState<string | null>(null);
 
   const [savingDefault, setSavingDefault] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
-  // Sync initial selection once auth settles (pre-fill from profile if logged in; default for guests)
   useEffect(() => {
-    if (authLoading || initializedSelection) return;
-    setSelectedGoal(profile?.body_goal ?? "muscular");
-    setSelectedFocus(profile?.focus_area ?? null);
-    setInitializedSelection(true);
-  }, [authLoading, profile, initializedSelection]);
-
-  const fetchRoutine = useCallback(
-    async (goal: BodyGoal, focus: FocusOptionValue) => {
-      setRoutineLoading(true);
-      setRoutineError(null);
-      try {
-        const params = new URLSearchParams({ goal });
-        if (focus) {
-          params.set("focus", focus);
-        }
-        const res = await fetch(`/api/routines?${params.toString()}`, {
-          cache: "no-store",
-        });
+    if (authLoading) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const params = new URLSearchParams({ goal: selectedGoal });
+    if (selectedFocus) {
+      params.set("focus", selectedFocus);
+    }
+    void fetch(`/api/routines?${params.toString()}`, { cache: "no-store", signal })
+      .then(async (res) => {
         const data = await res.json().catch(() => null);
 
+        if (signal.aborted) return;
         if (!res.ok) {
           setRoutine(null);
           setRoutineError(
@@ -114,21 +101,20 @@ export function RoutinesView() {
           return;
         }
 
+        setRoutineError(null);
         setRoutine((data?.routine as RoutineResponse | undefined) ?? null);
-      } catch {
+      })
+      .catch(() => {
+        if (signal.aborted) return;
         setRoutine(null);
         setRoutineError("Unable to reach the FitVision server. Please retry.");
-      } finally {
-        setRoutineLoading(false);
-      }
-    },
-    []
-  );
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadedKey(requestKey);
+      });
 
-  useEffect(() => {
-    if (!initializedSelection) return;
-    fetchRoutine(selectedGoal, selectedFocus);
-  }, [initializedSelection, selectedGoal, selectedFocus, fetchRoutine]);
+    return () => controller.abort();
+  }, [authLoading, selectedGoal, selectedFocus, requestKey]);
 
   const isAuthenticated = Boolean(user);
 
@@ -349,10 +335,10 @@ export function RoutinesView() {
       >
         <div className="space-y-1">
           <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-accent">
-            Guided Routine Mode
+            Train in order
           </div>
           <p className="text-xs sm:text-sm text-text-muted font-sans leading-relaxed">
-            Run all exercises in sequence with Next, Previous, Skip, and automatic per-exercise saving when signed in.
+            Follow your plan one exercise at a time. Sign in to save each exercise as you finish.
           </p>
         </div>
         <div className="shrink-0">
@@ -381,7 +367,7 @@ export function RoutinesView() {
           <Button
             variant="primary"
             size="sm"
-            onClick={() => fetchRoutine(selectedGoal, selectedFocus)}
+            onClick={() => setAttempt((n) => n + 1)}
           >
             Retry
           </Button>
@@ -393,7 +379,7 @@ export function RoutinesView() {
               {GOAL_LABELS[routine.goal]} · {activeFocusLabel} Plan
             </h2>
             <span className="px-3 py-1 rounded-full bg-surface-elevated border border-border-subtle font-mono text-xs font-bold uppercase tracking-wider text-accent">
-              {routine.exercises.length} Exercises
+              {routine.exercises.length} {routine.exercises.length === 1 ? "Exercise" : "Exercises"}
             </span>
           </div>
 
@@ -403,9 +389,7 @@ export function RoutinesView() {
                 ? SNAPSHOT_EXERCISES[item.exercise]
                 : undefined;
               const displayName = snapshotEntry?.display_name ?? item.exercise;
-              const signalCount = snapshotEntry
-                ? Object.keys(snapshotEntry.signals).length
-                : 0;
+              const cue = isValidExerciseKey(item.exercise) ? CUES[item.exercise] : null;
 
               return (
                 <Card
@@ -420,9 +404,9 @@ export function RoutinesView() {
                       <span className="font-mono text-xs font-bold text-accent">
                         {String(idx + 1).padStart(2, "0")}
                       </span>
-                      {snapshotEntry && (
+                      {cue && (
                         <span className="px-2.5 py-1 rounded-full bg-surface border border-border-subtle font-mono text-[10px] uppercase tracking-wider text-text-muted">
-                          Count on {snapshotEntry.count_on}
+                          {item.exercise === "pullup" ? "Pull-up bar" : item.exercise === "latpulldown" ? "Cable machine" : "No equipment"}
                         </span>
                       )}
                     </div>
@@ -431,40 +415,24 @@ export function RoutinesView() {
                       <h3 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-white">
                         {displayName}
                       </h3>
-                      {snapshotEntry && (
-                        <p className="text-xs font-mono text-text-muted mt-1">
-                          {signalCount} angle signal{signalCount === 1 ? "" : "s"} ·{" "}
-                          {getExerciseCue(snapshotEntry)}
+                      {cue && (
+                        <p className="text-base text-text-muted mt-2">
+                          {cue}
                         </p>
                       )}
                     </div>
 
                     {/* Prescribed Volume (Sets x Reps) */}
-                    <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-surface border border-border-subtle text-center">
-                      <div>
-                        <div className="font-mono text-[10px] uppercase tracking-widest text-text-muted">
-                          Sets
-                        </div>
-                        <div className="font-display text-2xl sm:text-3xl font-black text-white mt-0.5">
-                          {item.sets}
-                        </div>
-                      </div>
-                      <div className="border-l border-border-subtle">
-                        <div className="font-mono text-[10px] uppercase tracking-widest text-text-muted">
-                          Reps / Set
-                        </div>
-                        <div className="font-display text-2xl sm:text-3xl font-black text-accent mt-0.5">
-                          {item.reps}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="font-mono text-xs text-text-muted">
-                      Target:{" "}
-                      <span className="text-white font-bold">
-                        {item.sets} x {item.reps}
+                    <div className="flex items-center gap-4 rounded-2xl bg-surface border border-border-subtle px-4 py-3">
+                      <span className="font-display text-2xl font-black text-white" aria-hidden="true">
+                        {item.sets} <span className="text-accent">x</span> {item.reps}
+                      </span>
+                      <span className="text-sm text-text-muted">
+                        <span aria-hidden="true">Sets × reps</span>
+                        <span className="sr-only">{item.sets} sets of {item.reps} reps</span>
                       </span>
                     </div>
+
                   </div>
 
                   <div>

@@ -18,7 +18,7 @@ export default function SignupPage() {
       className="min-h-screen bg-bg-base text-white antialiased flex flex-col selection:bg-brand selection:text-white"
     >
       <LandingNavbar />
-      <main className="flex-1 flex flex-col justify-center">
+      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col justify-center">
         <Suspense
           fallback={
             <div className="py-24 flex justify-center">

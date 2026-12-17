@@ -64,14 +64,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  const loadProfile = useCallback(async (): Promise<{
+  const loadProfile = useCallback(async (signal?: AbortSignal): Promise<{
     profile: Profile | null;
     status: number;
     error?: string;
   }> => {
     try {
-      const res = await fetch("/api/profile", { cache: "no-store" });
+      const res = await fetch("/api/profile", { cache: "no-store", signal });
       const data = await res.json().catch(() => null);
+      if (signal?.aborted) return { profile: null, status: 0 };
 
       if (res.status === 401) {
         setUser(null);
@@ -95,54 +96,63 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(loaded);
       return { profile: loaded, status: 200 };
     } catch {
+      if (signal?.aborted) return { profile: null, status: 0 };
       const message = "Unable to reach the FitVision server. Please retry.";
       setError(message);
       return { profile: null, status: 503, error: message };
     }
   }, []);
 
-  const refresh = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    setSessionExpired(false);
+  const loadSession = useCallback((signal?: AbortSignal) => {
+    return fetch("/api/auth/me", { cache: "no-store", signal })
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (signal?.aborted) return;
 
-    try {
-      const res = await fetch("/api/auth/me", { cache: "no-store" });
-      const data = await res.json().catch(() => null);
+        if (res.status === 401) {
+          setUser(null);
+          setProfile(null);
+          setSessionExpired(true);
+          return;
+        }
 
-      if (res.status === 401) {
-        setUser(null);
-        setProfile(null);
-        setSessionExpired(true);
-        return;
-      }
+        if (!res.ok) {
+          setError(
+            data?.detail || "Unable to verify your session right now. Please retry."
+          );
+          return;
+        }
 
-      if (!res.ok) {
-        setError(
-          data?.detail || "Unable to verify your session right now. Please retry."
-        );
-        return;
-      }
+        const currentUser = (data?.user as CurrentUser | null | undefined) ?? null;
+        if (!currentUser) {
+          setUser(null);
+          setProfile(null);
+          return;
+        }
 
-      const currentUser = (data?.user as CurrentUser | null | undefined) ?? null;
-      if (!currentUser) {
-        setUser(null);
-        setProfile(null);
-        return;
-      }
-
-      setUser(currentUser);
-      await loadProfile();
-    } catch {
-      setError("Unable to reach the FitVision server. Please retry.");
-    } finally {
-      setIsLoading(false);
-    }
+        setUser(currentUser);
+        await loadProfile(signal);
+      })
+      .catch(() => {
+        if (!signal?.aborted) setError("Unable to reach the FitVision server. Please retry.");
+      })
+      .finally(() => {
+        if (!signal?.aborted) setIsLoading(false);
+      });
   }, [loadProfile]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    const controller = new AbortController();
+    void loadSession(controller.signal);
+    return () => controller.abort();
+  }, [loadSession]);
+
+  const refresh = useCallback(() => {
+    setIsLoading(true);
+    setError(null);
+    setSessionExpired(false);
+    return loadSession();
+  }, [loadSession]);
 
   const login = useCallback(
     async (credentials: Credentials): Promise<AuthActionResult> => {

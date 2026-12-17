@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { Inter, Montserrat, Lora, Unbounded } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import {
@@ -41,16 +42,18 @@ const unbounded = Unbounded({
 });
 
 export const metadata: Metadata = {
-  title: "FitVision — Intelligent Real-Time Athletic Vision",
+  title: "FitVision — Live workout coaching",
   description:
-    "Train with intelligence. Real-time computer vision fitness coaching directly in your browser with private, on-device pose tracking.",
+    "Choose a routine, count reps and get live form tips while you train. Your camera stays on your device.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Each HTML response must use the nonce assigned to this request.
+  await connection();
   return (
     <html
       lang="en"

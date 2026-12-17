@@ -106,6 +106,8 @@ export default function WorkoutScreen({
   const [pickerOpen, setPickerOpen] = useState(false);
   const latestRepsRef = useRef(0);
   const inFlightSaveIdsRef = useRef<Set<string>>(new Set());
+  // Segment IDs restart on a new workout. Keep each key across retries of this run only.
+  const saveKeysRef = useRef(new Map<string, string>());
 
   // Keep latestRepsRef synced for synchronous capture prior to runner unmount
   const handleRepsChange = useCallback((reps: number) => {
@@ -142,9 +144,11 @@ export default function WorkoutScreen({
     dispatch({ type: "SAVE_START", segmentId: segment.id });
 
     try {
+      const saveKey = saveKeysRef.current.get(segment.id) ?? crypto.randomUUID();
+      saveKeysRef.current.set(segment.id, saveKey);
       const res = await fetch("/api/workouts", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": saveKey },
         body: JSON.stringify({
           exercise: segment.exercise,
           rep_count: segment.reps,

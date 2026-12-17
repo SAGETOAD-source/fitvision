@@ -1,0 +1,9 @@
+.env*
+.release-44
+public/images/*.jpg
+public/images/*.webp
+public/images/hero-athlete.png
+public/vision
+node_modules
+.next
+*.tsbuildinfo

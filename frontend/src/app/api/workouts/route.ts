@@ -13,6 +13,7 @@ import {
 } from "@/lib/server/backend_api";
 
 const MAX_WORKOUT_DURATION_MS = 3 * 3600 * 1000;
+const SAVE_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isValidIsoDate(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
@@ -102,6 +103,14 @@ export async function POST(request: NextRequest) {
       ? (body as Record<string, unknown>)
       : {};
 
+  const saveKey = request.headers.get("Idempotency-Key");
+  if (saveKey !== null && !SAVE_KEY.test(saveKey)) {
+    return noStoreJson(
+      { error: "ValidationError", detail: "Invalid workout save key." },
+      422
+    );
+  }
+
   const exercise = rec.exercise;
   const repCount = rec.rep_count;
   const startedAt = rec.started_at;
@@ -142,7 +151,10 @@ export async function POST(request: NextRequest) {
   try {
     const backendRes = await backendFetch("/v1/workouts", {
       method: "POST",
-      headers: bearerHeaders(token, { "Content-Type": "application/json" }),
+      headers: bearerHeaders(token, {
+        "Content-Type": "application/json",
+        ...(saveKey ? { "Idempotency-Key": saveKey } : {}),
+      }),
       body: JSON.stringify({
         exercise,
         rep_count: repCount,

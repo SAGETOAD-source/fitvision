@@ -73,8 +73,8 @@ describe("Storytelling UX & Visual Polish", () => {
 
     render(<TaglineReveal />);
     const section = screen.getByTestId("tagline-reveal-section");
-    expect(section).toHaveTextContent(/Every rep measured in your browser/i);
-    expect(section).toHaveTextContent(/Zero video ever leaves the room/i);
+    expect(section).toHaveTextContent(/You focus on your form\./i);
+    expect(section).toHaveTextContent(/We keep count of every rep\./i);
 
     const words = section.querySelectorAll("[data-lit]");
     expect(words.length).toBeGreaterThan(10);
@@ -88,7 +88,8 @@ describe("Storytelling UX & Visual Polish", () => {
     expect(html).toContain("/routines");
     expect(html).toContain("/workout?routine=1&amp;goal=muscular");
     expect(html).toContain("/dashboard");
-    expect(html).toContain("One Rhythm. Every Day.");
+    expect(html).toContain("Build a routine");
+    expect(html).toContain("Start strength routine");
   });
 
   it("Landing sections contain zero visible TODO placeholder strings", () => {
@@ -102,9 +103,11 @@ describe("Storytelling UX & Visual Polish", () => {
       expect(html).not.toContain("WOMEN-ONLY ASSET SLOT");
     }
 
-    expect(workflowHtml).toContain("workflow-setup.png");
+    expect(workflowHtml).toContain("Read Your Feedback");
+    expect(workflowHtml).not.toContain("workflow-setup.png");
     expect(exercisesHtml).toContain("exercise-squat.png");
-    expect(ctaHtml).toContain("cta-athlete.png");
+    expect(ctaHtml).toContain("/routines");
+    expect(ctaHtml).not.toContain("cta-athlete.png");
   });
 
   it("NotFound renders branded 404 recovery links back to /routines and /", () => {
@@ -115,7 +118,7 @@ describe("Storytelling UX & Visual Polish", () => {
     expect(page.querySelector('a[href="/"]')).toBeInTheDocument();
   });
 
-  it("PageTransition intercepts /routines and /workout links, shows 3 rounded layers + dot-matrix title until reveal, guards double clicks, popstate, #, external, Ctrl+click, mobile tap lead, reduced fade, and failure recovery", async () => {
+  it("PageTransition opens /workout directly, intercepts /routines links, shows 3 rounded layers + dot-matrix title until reveal, guards double clicks, popstate, #, external, Ctrl+click, mobile tap lead, reduced fade, and failure recovery", async () => {
     vi.useFakeTimers();
 
     function LogoutFailHarness() {
@@ -194,14 +197,12 @@ describe("Storytelling UX & Visual Polish", () => {
     });
     expect(screen.queryByTestId("page-transition-overlay")).not.toBeInTheDocument();
 
-    // 3. Entering /workout plays transition with WORKOUT headline
+    // 3. Entering /workout pushes immediately without mounting a curtain.
     mockPush.mockClear();
     fireEvent.click(screen.getByText("Direct Squat"));
-    expect(screen.getByTestId("page-transition-headline")).toHaveTextContent("WORKOUT");
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(TRANSITION_COVER_IN_MS);
-    });
+    expect(mockPush).toHaveBeenCalledOnce();
     expect(mockPush).toHaveBeenCalledWith("/workout?exercise=squat");
+    expect(screen.queryByTestId("page-transition-overlay")).not.toBeInTheDocument();
 
     // Browser Back/Forward (popstate) immediately clears active cover so screen is never stuck
     fireEvent(window, new PopStateEvent("popstate"));

@@ -43,6 +43,8 @@ export function WorkoutSummary({
 
   return (
     <main
+      id="main-content"
+      tabIndex={-1}
       data-testid="workout-summary"
       className="min-h-[100dvh] w-full bg-bg-base text-white px-4 sm:px-6 py-10 sm:py-16 font-sans"
     >
@@ -77,7 +79,7 @@ export function WorkoutSummary({
 
           <Card variant="elevated" padding="sm" className="text-center">
             <div className="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-text-muted">
-              Segments
+              Exercises
             </div>
             <div className="font-display text-2xl sm:text-4xl font-black text-white mt-1">
               {session.segments.length}
@@ -107,7 +109,7 @@ export function WorkoutSummary({
                 Guest Session — Reps Not Saved
               </div>
               <p className="text-xs sm:text-sm text-text-muted font-sans">
-                Log in or create an account to save future workout segments and track progress.
+                Log in or create an account to save future workouts and track your progress.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -168,7 +170,7 @@ export function WorkoutSummary({
                         {seg.reps}
                       </span>
                       <span className="font-mono text-xs uppercase tracking-wider text-text-muted ml-1.5">
-                        reps
+                        {seg.reps === 1 ? "rep" : "reps"}
                       </span>
                     </div>
 

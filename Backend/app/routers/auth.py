@@ -13,6 +13,8 @@ app.auth.dependencies.get_current_user dependency this router proves
 out here.
 """
 
+from secrets import token_urlsafe
+
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -29,6 +31,8 @@ from app.rate_limit import limiter
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 _settings = get_settings()
+# Pay the same verification cost on an email miss, without creating a user.
+_DUMMY_HASH = hash_password(token_urlsafe(32))
 
 
 @router.post("/signup", response_model=TokenResponse)
@@ -56,7 +60,8 @@ def signup(request: Request, body: SignupRequest, session: Session = Depends(get
 @limiter.limit(_settings.rate_limit_auth)
 def login(request: Request, body: LoginRequest, session: Session = Depends(get_session)):
     user = session.exec(select(User).where(User.email == body.email)).first()
-    if user is None or not verify_password(body.password, user.hashed_password):
+    password_ok = verify_password(body.password, user.hashed_password if user else _DUMMY_HASH)
+    if user is None or not password_ok:
         # Deliberately the same error for "no such user" and "wrong password" -
         # revealing which one it was lets an attacker enumerate valid emails.
         raise InvalidCredentialsError("Incorrect email or password")

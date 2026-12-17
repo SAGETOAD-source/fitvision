@@ -9,13 +9,16 @@ UTC calendar days to avoid timezone variance across server/client.
 """
 
 from datetime import date, datetime, timedelta, timezone
+import hashlib
 import uuid
 from typing import Dict
 
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app.db.models import WorkoutSession
+from app.db.models import WorkoutSaveKey, WorkoutSession
+from app.exceptions import FitVisionError
 from app.exercises_config import EXERCISES
 from app.models.schemas import (
     CreateWorkoutRequest,
@@ -26,10 +29,15 @@ from app.models.schemas import (
 )
 
 
+class WorkoutSaveConflict(FitVisionError):
+    status_code = 409
+
+
 def create_workout(
     db: Session,
     user_id: int,
     request: CreateWorkoutRequest,
+    save_key: str | None = None,
 ) -> WorkoutResponse:
     """
     Saves a completed workout session with a server-generated UUID session_id.
@@ -44,7 +52,30 @@ def create_workout(
         ended_at=request.ended_at,
     )
     db.add(workout)
-    db.commit()
+    if save_key is None:
+        db.commit()
+    else:
+        # Commit both records together. The composite primary key also
+        # serializes simultaneous deliveries of the same request.
+        fingerprint = hashlib.sha256(request.model_dump_json().encode()).hexdigest()
+        db.flush()
+        db.add(WorkoutSaveKey(
+            user_id=user_id, save_key=save_key,
+            payload_hash=fingerprint, workout_id=workout.id,
+        ))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            saved = db.get(WorkoutSaveKey, (user_id, save_key))
+            if saved is None:
+                raise
+            if saved.payload_hash != fingerprint:
+                raise WorkoutSaveConflict("Save key already used for a different workout.")
+            workout = db.exec(select(WorkoutSession).where(
+                WorkoutSession.id == saved.workout_id,
+                WorkoutSession.user_id == user_id,
+            )).one()
     db.refresh(workout)
 
     return WorkoutResponse(

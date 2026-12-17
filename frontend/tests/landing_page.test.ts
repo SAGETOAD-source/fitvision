@@ -1,20 +1,10 @@
-/**
- * landing_page.test.ts
- *
- * Automated contract and unit tests for the FitVision Product Landing Page:
- * 1. Approved headline hierarchy (YOUR BODY. / YOUR DATA. / YOUR EVOLUTION.)
- * 2. Privacy-first architecture guarantees (No video frames transmitted, on-device vs session sync)
- * 3. Verified exercise routes (all 6 VALID_EXERCISE_KEYS mapped to /workout?exercise=<key>)
- * 4. Technical pipeline architecture (5 sequential stages, zero invented performance/FPS claims)
- * 5. Call-to-action routing (/workout?exercise=squat) and Motion Lab links
- * 6. Copyright year contract (© 2026 FitVision)
- * 7. Accessibility and semantic structure (landmark elements, alt text, focus rings)
- */
+/** Homepage navigation, workout choices, privacy and standalone demo components. */
 
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { VALID_EXERCISE_KEYS } from '../src/lib/workout_reducer';
+import HomePage from '../src/app/page';
 
 import HeroSection from '../src/components/landing/HeroSection';
 import PrivacySection from '../src/components/landing/PrivacySection';
@@ -28,74 +18,73 @@ import LandingNavbar from '../src/components/landing/LandingNavbar';
 import StaticFallback from '../src/components/motion-lab/StaticFallback';
 
 describe('Landing Page: HeroSection', () => {
-  it('renders the exact approved uppercase headline hierarchy with Lora serif accent', () => {
-    const html = renderToString(React.createElement(HeroSection));
-
-    expect(html).toContain('YOUR BODY.');
-    expect(html).toContain('YOUR DATA.');
-    expect(html).toContain('YOUR EVOLUTION.');
-    expect(html).toContain('font-serif');
-    expect(html).toContain('italic');
+  it('states the benefit and keeps the clearly labeled path to a guest workout', () => {
+    const hero = document.createElement('div');
+    hero.innerHTML = renderToString(React.createElement(HeroSection));
+    expect(hero.querySelector('h1')).toHaveTextContent(/Train.*We’ll count/);
+    expect(hero.querySelector('a[href="/workout?exercise=squat&setup=1"]')).toHaveTextContent('Try one squat');
+    expect(hero).toHaveTextContent('Camera required. No account needed.');
+    expect(hero.querySelectorAll('#experience a')).toHaveLength(1);
   });
 
-  it('renders the privacy beacon and status pill', () => {
-    const html = renderToString(React.createElement(HeroSection));
+  it('leads with the athlete and keeps the recorded replay opt-in below the hero', () => {
+    const hero = document.createElement('div');
+    hero.innerHTML = renderToString(React.createElement(HeroSection));
+    expect(hero.querySelector('#experience img')).toHaveAttribute('alt', expect.stringMatching(/athlete.*squat/i));
+    const demo = hero.querySelector('#field-test-record');
+    expect(hero.querySelector('#experience')?.nextElementSibling).toBe(demo);
+    expect(demo?.querySelector('#squat-recording img')).toHaveAttribute('alt', expect.stringMatching(/one rep counted/i));
+    expect(demo?.querySelector('button[aria-controls="squat-recording"]')).toHaveTextContent('Watch one rep');
+    expect(demo?.querySelector('video, source')).toBeNull();
+    expect(hero.innerHTML).not.toContain('first-rep-demo.mp4');
+    expect(demo?.querySelector('#squat-replay-status')).toHaveTextContent(/Recorded demo.*Camera off/i);
 
-    expect(html).toContain('YOUR VIDEO NEVER LEAVES YOUR DEVICE');
-    expect(html).toContain('animate-pulse');
-  });
-
-  it('contains primary training CTA linking to /routines recommendation hub', () => {
-    const html = renderToString(React.createElement(HeroSection));
-
-    expect(html).toContain('/routines');
-    expect(html).toContain('START TRAINING');
-  });
-
-  it('renders the approved subhead without unverified coaching claims', () => {
-    const html = renderToString(React.createElement(HeroSection));
-
-    expect(html).toContain(
-      'Real-time computer vision rep counting and movement feedback directly in your browser.'
-    );
-  });
-
-  it('renders the athletic hero image and HUD telemetry previews', () => {
-    const html = renderToString(React.createElement(HeroSection));
-
-    expect(html).toContain('hero-athlete.png');
-    expect(html).toContain('WORKOUT HUD · SIMULATED');
-    expect(html).not.toContain('LIVE CAMERA');
-    expect(html).toContain('ILLUSTRATIVE PREVIEW');
-    expect(html).toContain('88°');
-    expect(html).toContain('MOVEMENT STATE');
-    expect(html).toContain('SQUAT · DESCENT');
-    expect(html).toContain('&quot;Good depth!&quot;');
-    expect(html).toContain('12');
-    expect(html).toContain('NO VIDEO FRAMES TRANSMITTED');
+    const details = demo?.querySelector('details');
+    expect(details).not.toHaveAttribute('open');
+    expect(details?.querySelector('summary')).toHaveTextContent('How tracking works');
+    expect(details?.querySelector('[aria-current="step"]')).toHaveTextContent('Rep counted');
+    expect(details?.querySelector('a')).toHaveAttribute('href', '/images/editorial/first-rep-demo-credit.txt');
+    expect(details?.querySelector('.fv-evidence-recovery summary')).toHaveTextContent('What if you step out of frame?');
   });
 });
 
-describe('Landing Page: PrivacySection', () => {
-  it('strictly distinguishes local camera processing from asset downloads and omits unsupported profile sync claims', () => {
-    const html = renderToString(React.createElement(PrivacySection));
+describe('Landing Page: home and privacy', () => {
+  it('keeps demos on their own route and points every section link at a real destination', () => {
+    const page = document.createElement('div');
+    page.innerHTML = renderToString(React.createElement(HomePage));
+    expect(page.querySelector('#motion-lab, #architecture')).toBeNull();
+    expect(page.querySelector('#privacy')).toHaveTextContent('Whole body in view');
+    expect(page.querySelector('#privacy')).toHaveTextContent('Your camera video stays in your browser.');
+    expect(page).not.toHaveTextContent('FIND YOUR FORM');
+    expect(page.querySelector('[aria-label="Training features"]')).toBeNull();
 
-    // Must guarantee local camera frames
-    expect(html).toContain('Your video never leaves your device');
-    expect(html).toContain('In-Browser Camera Processing');
-    expect(html).toContain('No Video Frames Transmitted');
+    const navigation = page.querySelector('header nav');
+    expect(Array.from(navigation?.querySelectorAll('a') ?? [], link => link.textContent)).toEqual([
+      'How it works', 'Exercises', 'Routines',
+    ]);
+    const trainingLink = page.querySelector('header a[data-fv-button]');
+    expect(trainingLink).toHaveAttribute('href', '/routines');
+    expect(trainingLink).toHaveTextContent('Start training');
+    expect(page.querySelector('footer a[href="/motion-lab"]')).not.toBeNull();
+    expect(Array.from(page.querySelectorAll('footer nav h2'), heading => heading.textContent)).toEqual(['Training', 'FitVision']);
+    const anchors = page.querySelectorAll<HTMLAnchorElement>('a[href^="#"], a[href^="/#"]');
+    expect(anchors.length).toBeGreaterThan(0);
+    for (const anchor of anchors) {
+      expect(page.querySelector(anchor.hash), anchor.hash).not.toBeNull();
+    }
+    expect(page).not.toHaveTextContent(/TODO|getUserMedia|decision trees?|debounce|kinematic|vector|pipeline|architecture|mannequin/i);
+    expect(page.querySelectorAll('#privacy')).toHaveLength(1);
+    expect(page.textContent?.match(/video stays on your device/gi)).toHaveLength(1);
+    expect(page.querySelector('footer')).toHaveTextContent('Your video stays on your device.');
+  });
 
-    // Must clearly state local model evaluation
-    expect(html).toContain('Local Model Evaluation');
-    expect(html).toContain('without sending video to backend inference servers');
-
-    // Must NOT claim workout summaries synchronize to user profiles (persistence not yet implemented)
-    expect(html).not.toContain('Workout Summary Sync');
-    expect(html).not.toContain('synchronized to your account profile');
-
-    // Must NOT claim "zero data sent to server" or "air-gapped"
-    expect(html).not.toContain('zero data sent to server');
-    expect(html).not.toContain('Zero data sent to server');
+  it('explains local processing and what signed-in users can save', () => {
+    const section = document.createElement('div');
+    section.innerHTML = renderToString(React.createElement(PrivacySection));
+    expect(section).toHaveTextContent('Your video never leaves your device.');
+    expect(section).toHaveTextContent('checks your form in your browser');
+    expect(section).toHaveTextContent('Train as a guest, or sign in to save your exercises and rep counts');
+    expect(section).not.toHaveTextContent(/zero data sent|air-gapped|workout summary sync/i);
   });
 });
 
@@ -108,7 +97,11 @@ describe('Landing Page: WorkflowSection', () => {
     expect(html).toContain('02');
     expect(html).toContain('Move Naturally');
     expect(html).toContain('03');
-    expect(html).toContain('Get Instant Feedback');
+    expect(html).toContain('Read Your Feedback');
+    const section = document.createElement('div');
+    section.innerHTML = html;
+    expect(section.querySelectorAll('ol > li')).toHaveLength(3);
+    expect(section.querySelector('[role="tablist"]')).toBeNull();
   });
 });
 
@@ -130,15 +123,40 @@ describe('Landing Page: ExercisesSection', () => {
     expect(html).toContain('Lat Pulldown');
   });
 
-  it('contains target form cues and measured signals for each exercise', () => {
-    const html = renderToString(React.createElement(ExercisesSection));
+  it('uses a distinct local image and pose description for every exercise', () => {
+    const section = document.createElement('div');
+    section.innerHTML = renderToString(React.createElement(ExercisesSection));
+    expect(section.querySelectorAll('img')).toHaveLength(VALID_EXERCISE_KEYS.length);
+    for (const key of VALID_EXERCISE_KEYS) {
+      const card = section.querySelector(`a[href="/workout?exercise=${key}"]`)?.closest('.fv-card');
+      const photo = card?.querySelector('img');
+      const extension = key === 'squat' ? 'png' : 'webp';
+      expect(decodeURIComponent(photo?.getAttribute('src') ?? '')).toContain(
+        `/images/editorial/exercise-${key}.${extension}`
+      );
+      expect(photo).toHaveAccessibleName(/woman/i);
+    }
+  });
 
-    expect(html).toContain('Parallel depth check');
-    expect(html).toContain('Full push lockout');
-    expect(html).toContain('Controlled trunk rise');
-    expect(html).toContain('Dead-hang to chin-over-bar');
-    expect(html).toContain('Synchronous arm &amp; leg reach');
-    expect(html).toContain('Scapular retraction &amp; no lean');
+  it('pairs each exercise with a distinct start action, equipment and a plain form cue', () => {
+    const section = document.createElement('div');
+    section.innerHTML = renderToString(React.createElement(ExercisesSection));
+    const cues = {
+      squat: ['Bodyweight', 'Sit your hips back'],
+      pushup: ['Bodyweight', 'Lower your chest'],
+      situp: ['Bodyweight', 'sit up smoothly'],
+      pullup: ['Pull-up bar', 'your chin clears the bar'],
+      jumpingjack: ['Bodyweight', 'Land softly'],
+      latpulldown: ['Cable machine', 'draw your elbows down'],
+    };
+    expect(section.querySelectorAll('a')).toHaveLength(VALID_EXERCISE_KEYS.length);
+    for (const key of VALID_EXERCISE_KEYS) {
+      const action = section.querySelector(`a[href="/workout?exercise=${key}"]`);
+      const card = action?.closest('.fv-card');
+      expect(card).toHaveTextContent(cues[key][0]);
+      expect(card).toHaveTextContent(cues[key][1]);
+      expect(action).toHaveAccessibleName(`Start ${card?.querySelector('h3')?.textContent}`);
+    }
   });
 });
 
@@ -234,9 +252,9 @@ describe('Landing Page: CtaSection & LandingFooter', () => {
   it('renders high-contrast bottom conversion CTA linking to /routines recommendation hub', () => {
     const html = renderToString(React.createElement(CtaSection));
 
-    expect(html).toContain('Ready to Train in Private?');
+    expect(html).toContain('Ready to train?');
     expect(html).toContain('/routines');
-    expect(html).toContain('START TRAINING');
+    expect(html).toContain('Start training');
   });
 
   it('renders footer with brand mark, navigation anchors, and copyright 2026', () => {
@@ -245,7 +263,7 @@ describe('Landing Page: CtaSection & LandingFooter', () => {
     expect(html).toContain('FITVISION');
     expect(html).not.toContain('®');
     expect(html).toContain('© 2026 FitVision');
-    expect(html).toContain('No video frames transmitted');
+    expect(html).toContain('Your video stays on your device.');
     expect(html).toContain('/motion-lab');
     expect(html).toContain('#privacy');
     expect(html).toContain('#workflow');
@@ -262,8 +280,9 @@ describe('Landing Page: LandingNavbar', () => {
     expect(html).toContain('#experience');
     expect(html).toContain('#workflow');
     expect(html).toContain('#exercises');
-    expect(html).toContain('#motion-lab');
-    expect(html).toContain('#architecture');
+    expect(html).toContain('href="/motion-lab"');
+    expect(html).not.toContain('#motion-lab');
+    expect(html).not.toContain('#architecture');
     expect(html).toContain('#privacy');
     expect(html).toContain('/routines');
   });

@@ -4,19 +4,17 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { Button, Card, LoadingSpinner } from "@/components/ui";
 
 describe("UI Primitives: Button", () => {
-  it("renders primary variant with two cells (burgundy text cell + black double-chevron square cell)", () => {
+  it("keeps the label and decorative chevrons inside a single rounded primary action", () => {
     render(<Button variant="primary">Start Training</Button>);
 
     const btn = screen.getByRole("button", { name: /start training/i });
     expect(btn).toBeInTheDocument();
-    expect(btn.className).toContain("border-brand");
-
-    const textCell = screen.getByTestId("button-text-cell");
-    const chevronCell = screen.getByTestId("button-chevron-cell");
+    expect(btn).toHaveClass("bg-brand", "rounded-full", "overflow-hidden");
+    expect(btn).toHaveAccessibleName("Start Training");
+    expect(screen.getByTestId("button-fill-sweep").parentElement).toBe(btn);
     const doubleChevron = screen.getByTestId("button-double-chevron");
-
-    expect(textCell.className).toContain("bg-brand");
-    expect(chevronCell.className).toContain("bg-bg-base");
+    expect(doubleChevron.parentElement).toBe(btn);
+    expect(doubleChevron).toHaveAttribute("aria-hidden", "true");
     expect(doubleChevron.querySelectorAll("svg").length).toBe(2);
   });
 
@@ -25,7 +23,7 @@ describe("UI Primitives: Button", () => {
 
     const secBtn = screen.getByRole("button", { name: /explore/i });
     expect(secBtn.className).toContain("border-white");
-    expect(screen.getByTestId("button-text-cell").className).toContain("bg-bg-base");
+    expect(secBtn).toHaveClass("rounded-full", "bg-black/20");
 
     rerender(<Button variant="ghost">Learn More</Button>);
     const ghostBtn = screen.getByRole("button", { name: /learn more/i });
@@ -33,15 +31,24 @@ describe("UI Primitives: Button", () => {
     expect(screen.getByTestId("button-underline-sweep")).toBeInTheDocument();
   });
 
-  it("supports sm, md, and lg sizes", () => {
-    const { rerender } = render(<Button size="sm">Small</Button>);
-    expect(screen.getByTestId("button-text-cell").className).toContain("min-h-[38px]");
+  it.each([
+    ["sm", "min-h-11"],
+    ["md", "min-h-12"],
+    ["lg", "sm:min-h-14"],
+  ] as const)("sets the %s target size on the entire action", (size, minimum) => {
+    render(<Button size={size}>Start</Button>);
+    expect(screen.getByRole("button")).toHaveClass(minimum, "max-w-full");
+  });
 
-    rerender(<Button size="md">Medium</Button>);
-    expect(screen.getByTestId("button-text-cell").className).toContain("min-h-[46px]");
-
-    rerender(<Button size="lg">Large</Button>);
-    expect(screen.getByTestId("button-text-cell").className).toContain("min-h-[54px]");
+  it("prevents pending links from navigating or receiving keyboard focus", () => {
+    const onClick = vi.fn();
+    render(<Button href="/routines" loading loadingText="Starting" onClick={onClick}>Start</Button>);
+    const link = screen.getByRole("link", { name: "Starting" });
+    expect(link).toHaveAttribute("aria-busy", "true");
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(link).toHaveAttribute("tabindex", "-1");
+    expect(fireEvent.click(link)).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it("calls onClick when active and blocks click when disabled or loading", () => {
@@ -97,8 +104,7 @@ describe("UI Primitives: Button", () => {
     expect(sweep.className).toContain("group-data-[tap-active=true]:translate-x-0");
     expect(sweep.className).toContain("group-active:translate-x-0");
 
-    const textCell = screen.getByTestId("button-text-cell");
-    expect(textCell.className).toContain("motion-reduce:group-hover:bg-brand-hover");
+    expect(btn).toHaveClass("motion-reduce:hover:bg-brand-hover", "focus-visible:ring-2");
 
     const chevronPaths = screen
       .getByTestId("button-double-chevron")

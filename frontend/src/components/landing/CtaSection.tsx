@@ -1,53 +1,19 @@
-import React from "react";
-import Image from "next/image";
-import { Button } from "@/components/ui/Button";
-import { SectionLabel } from "@/components/ui/SectionLabel";
+import { FocusReveal } from "@/components/ui/FocusReveal";
+import Link from "next/link";
 
 export default function CtaSection() {
   return (
-    <section className="w-full relative overflow-hidden border-y border-border-subtle bg-bg-base py-24 sm:py-32">
-      {/* Dimmed full-bleed editorial female athlete studio photograph */}
-      <Image
-        src="/images/editorial/cta-athlete.png"
-        alt=""
-        fill
-        sizes="100vw"
-        className="object-cover object-center opacity-35 pointer-events-none select-none"
-        aria-hidden="true"
-      />
-      {/* Deep obsidian & burgundy atmospheric readability wash */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-base/95 via-brand/75 to-bg-base/95"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg-base via-transparent to-bg-base/80"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[540px] h-[280px] rounded-full bg-brand/45 blur-3xl"
-      />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
-        <div className="max-w-3xl mx-auto text-center flex flex-col items-center space-y-5">
-          <SectionLabel variant="white">On-Device Coaching</SectionLabel>
-
-          <div>
-            <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl text-white font-black uppercase tracking-tight leading-tight fv-text-balance">
-              Ready to Train in Private?
-            </h2>
-            <div aria-hidden="true" className="w-16 h-1 bg-accent mx-auto mt-5" />
-          </div>
-
-          <p className="text-sm sm:text-base text-white/90 max-w-xl font-sans leading-relaxed pb-2">
-            Launch your camera-guided session with complete on-device privacy. Real-time form cues, instant rep counting, and zero video transmission.
-          </p>
-
-          <Button variant="secondary" size="lg" href="/routines">
-            START TRAINING
-          </Button>
+    <section aria-labelledby="start-heading" className="fv-field-finish bg-black">
+      <div className="fv-field-finish-inner max-w-7xl mx-auto">
+        <div>
+          <p className="fv-field-index">05 / Start a set</p>
+          <FocusReveal id="start-heading">Ready to train?</FocusReveal>
+          <p>Pick a routine or start with one exercise.</p>
         </div>
+        <Link className="fv-field-start" href="/routines">
+          Start training
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </Link>
       </div>
     </section>
   );

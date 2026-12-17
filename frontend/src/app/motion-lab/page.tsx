@@ -43,7 +43,7 @@ export default function MotionLabPage() {
       </header>
 
       {/* Main Prototype Stage */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
         {/* Title and Intro */}
         <div className="flex flex-col gap-2">
           <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-[#FF4D6D]/10 border border-[#FF4D6D]/30">

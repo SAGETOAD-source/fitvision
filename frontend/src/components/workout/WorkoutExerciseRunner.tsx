@@ -36,6 +36,7 @@ export function WorkoutExerciseRunner({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [slowLoading, setSlowLoading] = useState(false);
+  const [waitingForCamera, setWaitingForCamera] = useState(false);
 
   const { state, stopWorkout, retry } = useWorkoutEngine({
     exerciseKey,
@@ -50,15 +51,12 @@ export function WorkoutExerciseRunner({
 
   // 10-second slow-camera hint while loading
   useEffect(() => {
-    if (state.status !== "loading") {
-      setSlowLoading(false);
-      return;
-    }
+    if (state.status !== "loading" || slowLoading) return;
     const timer = setTimeout(() => {
       setSlowLoading(true);
     }, slowLoadingTimeoutMs);
     return () => clearTimeout(timer);
-  }, [state.status, slowLoadingTimeoutMs]);
+  }, [state.status, slowLoadingTimeoutMs, slowLoading]);
 
   const handleStopAndFinish = () => {
     const finalReps = state.repCount;
@@ -67,15 +65,21 @@ export function WorkoutExerciseRunner({
   };
 
   const handleRetry = () => {
-    setSlowLoading(false);
-    retry();
+    const waiting = retry() === false;
+    setWaitingForCamera(waiting);
+    setSlowLoading(waiting);
   };
 
   const feedbackVariant = getFeedbackVariant(state.feedback);
   const activeDisplayName = state.config?.display_name || displayName;
+  const disconnected = state.status === "disconnected";
+  const overlayVisible = disconnected || state.status === "loading" ||
+    state.status === "permission_denied" || state.status === "error";
 
   return (
-    <div
+    <main
+      id="main-content"
+      tabIndex={-1}
       data-testid="workout-exercise-runner"
       data-exercise={exerciseKey}
       className="relative h-[100dvh] w-screen bg-bg-base overflow-hidden select-none flex flex-col justify-between font-sans"
@@ -96,7 +100,7 @@ export function WorkoutExerciseRunner({
       </div>
 
       {/* Top Overlay: Session bar + Giant 2m-readable Unbounded Rep Counter */}
-      <div className="relative z-20 w-full bg-gradient-to-b from-bg-base/95 via-bg-base/60 to-transparent">
+      <div inert={overlayVisible} className="relative z-20 w-full bg-gradient-to-b from-bg-base/95 via-bg-base/60 to-transparent">
         {topBarSlot}
 
         <div className="w-full pt-2 pb-4 px-4 sm:px-6 flex flex-col items-center text-center pointer-events-none">
@@ -188,7 +192,7 @@ export function WorkoutExerciseRunner({
       </div>
 
       {/* Bottom Action Controls */}
-      <div className="relative z-20 w-full pb-6 sm:pb-8 pt-4 px-4 sm:px-6 bg-gradient-to-t from-bg-base/95 via-bg-base/65 to-transparent">
+      <div inert={overlayVisible} className="relative z-20 w-full pb-6 sm:pb-8 pt-4 px-4 sm:px-6 bg-gradient-to-t from-bg-base/95 via-bg-base/65 to-transparent">
         {bottomControlsSlot ? (
           bottomControlsSlot({
             repCount: state.repCount,
@@ -229,12 +233,16 @@ export function WorkoutExerciseRunner({
               data-testid="slow-loading-hint"
               className="mt-6 max-w-sm rounded-2xl bg-surface border border-border-subtle p-4 space-y-3"
             >
-              <p className="text-xs font-mono text-text-muted leading-relaxed">
-                Taking longer than usual. Check that camera access is allowed or retry initialization.
+              <p role="status" className="text-sm text-text-muted leading-relaxed">
+                {waitingForCamera
+                  ? "Waiting for your camera. Check your browser’s camera permission prompt."
+                  : "Camera taking longer than usual? Check access and try again."}
               </p>
-              <Button variant="secondary" size="sm" onClick={handleRetry}>
-                Retry
-              </Button>
+              {!waitingForCamera && (
+                <Button variant="secondary" size="sm" onClick={handleRetry}>
+                  Retry
+                </Button>
+              )}
             </div>
           )}
 
@@ -295,7 +303,7 @@ export function WorkoutExerciseRunner({
       )}
 
       {/* Overlay: Engine Error */}
-      {state.status === "error" && (
+      {(state.status === "error" || disconnected) && (
         <div
           data-testid="workout-error-overlay"
           className="absolute inset-0 z-30 bg-bg-base/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center text-white"
@@ -317,26 +325,36 @@ export function WorkoutExerciseRunner({
                 />
               </svg>
             </div>
-            <div>
+            <div role="alert">
               <h2 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-white">
-                Unable to Start Workout
+                {disconnected ? "Camera disconnected" : "Workout paused"}
               </h2>
-              <p className="text-xs text-text-muted mt-2 font-mono break-words">
-                {state.errorMessage || "Camera or pose model initialization failed."}
+              <p className="text-sm text-text-muted mt-2 font-sans break-words">
+                {state.errorMessage || "Check your camera connection and try again."}
               </p>
+              {state.repCount > 0 && (
+                <p className="mt-3 text-sm font-semibold text-white">
+                  {state.repCount} {state.repCount === 1 ? "rep" : "reps"} kept for this set.
+                </p>
+              )}
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <Button variant="primary" size="md" onClick={handleRetry}>
-                Retry
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+              <Button
+                variant="primary"
+                size="md"
+                className="[&>span:first-child]:px-3 sm:[&>span:first-child]:px-5"
+                onClick={handleRetry}
+              >
+                {disconnected ? "Reconnect" : "Retry"}
               </Button>
-              <Button variant="secondary" size="md" onClick={handleStopAndFinish}>
+              <Button variant="ghost" size="md" className="min-h-11" onClick={handleStopAndFinish}>
                 Finish
               </Button>
             </div>
           </Card>
         </div>
       )}
-    </div>
+    </main>
   );
 }
 

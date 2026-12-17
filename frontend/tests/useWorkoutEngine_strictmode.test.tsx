@@ -12,18 +12,23 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act, cleanup } from "@testing-library/react";
 import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useWorkoutEngine } from "../src/hooks/useWorkoutEngine";
+import * as pose from "../src/lib/pose_utils";
+import * as classifier from "../src/lib/classifier";
+import exerciseSnapshot from "../public/exercises_snapshot.json";
 
 // ============================================================
 // Types & Fake Resources
 // ============================================================
 
-interface FakeTrack {
+interface FakeTrack extends EventTarget {
+  readyState: MediaStreamTrackState;
   stop: ReturnType<typeof vi.fn>;
 }
 
 interface FakeStream {
   tracks: FakeTrack[];
   getTracks: () => FakeTrack[];
+  getVideoTracks: () => FakeTrack[];
 }
 
 interface FakeLandmarker {
@@ -40,7 +45,11 @@ let createdLandmarkers: FakeLandmarker[] = [];
 let createdWakeLocks: FakeWakeLockSentinel[] = [];
 
 function makeFakeTrack(): FakeTrack {
-  return { stop: vi.fn() };
+  const track: FakeTrack = Object.assign(new EventTarget(), {
+    readyState: "live" as MediaStreamTrackState,
+    stop: vi.fn(() => { track.readyState = "ended"; }),
+  });
+  return track;
 }
 
 function makeFakeStream(): FakeStream {
@@ -48,6 +57,7 @@ function makeFakeStream(): FakeStream {
   const stream: FakeStream = {
     tracks,
     getTracks: () => tracks,
+    getVideoTracks: () => [tracks[0]],
   };
   createdStreams.push(stream);
   return stream;
@@ -111,10 +121,12 @@ function setupFetchMock() {
         json: async () => ({
           exercises: {
             squat: {
-              signals: ["knee_angle"],
-              thresholds: { down: 90, up: 160 },
-              rep_start: "down",
-              rep_end: "up",
+              signals: { knee_angle: {} },
+              primary_signal: "knee_angle",
+              down_state: "down",
+              up_states: ["up"],
+              count_on: "up",
+              min_valid_range: 35,
             },
           },
         }),
@@ -141,7 +153,7 @@ interface HarnessProps {
   onEngine?: (engine: ReturnType<typeof useWorkoutEngine>) => void;
   exerciseKey?: string;
   onStop?: (stats: { reps: number; exercise: string }) => void;
-  videoRef?: React.RefObject<HTMLVideoElement>;
+  videoRef?: React.RefObject<HTMLVideoElement | null>;
 }
 
 function Harness({ onEngine, exerciseKey = "squat", onStop, videoRef: externalVideoRef }: HarnessProps) {
@@ -178,8 +190,8 @@ describe("useWorkoutEngine in <React.StrictMode>", () => {
   let mockGetUserMedia: ReturnType<typeof vi.fn>;
   let mockWakeLockRequest: ReturnType<typeof vi.fn>;
   let mockPermissionsQuery: ReturnType<typeof vi.fn>;
-  let mockPlay: ReturnType<typeof vi.fn>;
-  let mockPause: ReturnType<typeof vi.fn>;
+  let mockPlay: ReturnType<typeof vi.fn<() => Promise<void>>>;
+  let mockPause: ReturnType<typeof vi.fn<() => void>>;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -205,8 +217,8 @@ describe("useWorkoutEngine in <React.StrictMode>", () => {
       return Promise.resolve(makeFakeLandmarker() as any);
     });
 
-    mockPlay = vi.fn().mockResolvedValue(undefined);
-    mockPause = vi.fn();
+    mockPlay = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    mockPause = vi.fn<() => void>();
     window.HTMLMediaElement.prototype.play = mockPlay;
     window.HTMLMediaElement.prototype.pause = mockPause;
 
@@ -271,6 +283,14 @@ describe("useWorkoutEngine in <React.StrictMode>", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100);
     });
+
+    expect(FilesetResolver.forVisionTasks).toHaveBeenCalledWith("/vision");
+    expect(PoseLandmarker.createFromOptions).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        baseOptions: expect.objectContaining({ modelAssetPath: "/vision/pose_landmarker_lite.task" }),
+      })
+    );
 
     // Exactly one stream must have live (non-stopped) tracks
     const liveStreams = createdStreams.filter((stream) =>
@@ -630,5 +650,217 @@ describe("useWorkoutEngine in <React.StrictMode>", () => {
 
     // F6: Cancelled run must never start requestAnimationFrame loop
     expect(rafSpy).not.toHaveBeenCalled();
+  });
+
+  it("releases the stream on pagehide and waits for an explicit reconnect", async () => {
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    const videoRef = React.createRef<HTMLVideoElement>();
+    await act(async () => {
+      render(<React.StrictMode><Harness videoRef={videoRef} onEngine={e => { engine = e; }} /></React.StrictMode>);
+    });
+    const track = createdStreams.at(-1)!.tracks[0];
+    const requests = mockGetUserMedia.mock.calls.length;
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(videoRef.current!.srcObject).toBeNull();
+    expect(engine.state.status).toBe("disconnected");
+    expect(mockGetUserMedia).toHaveBeenCalledTimes(requests);
+    await act(async () => { engine.retry(); });
+    expect(engine.state.status).toBe("active");
+    expect(mockGetUserMedia).toHaveBeenCalledTimes(requests + 1);
+  });
+
+  it("disconnects on a lost track, releases resources and ignores stale events after reconnect", async () => {
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    const videoRef = React.createRef<HTMLVideoElement>();
+    await act(async () => {
+      render(<React.StrictMode><Harness videoRef={videoRef} onEngine={e => { engine = e; }} /></React.StrictMode>);
+    });
+    const track = createdStreams.at(-1)!.tracks[0];
+    const marker = createdLandmarkers.at(-1)!;
+    const lock = createdWakeLocks.at(-1)!;
+    const requests = mockGetUserMedia.mock.calls.length;
+    act(() => {
+      track.readyState = "ended";
+      track.dispatchEvent(new Event("ended"));
+    });
+    expect(engine.state.status).toBe("disconnected");
+    expect(videoRef.current!.srcObject).toBeNull();
+    expect(marker.close).toHaveBeenCalledTimes(1);
+    expect(lock.release).toHaveBeenCalledTimes(1);
+    expect(mockGetUserMedia).toHaveBeenCalledTimes(requests);
+
+    await act(async () => {
+      engine.retry();
+      engine.retry();
+    });
+    expect(mockGetUserMedia).toHaveBeenCalledTimes(requests + 1);
+    expect(engine.state.status).toBe("active");
+    act(() => track.dispatchEvent(new Event("ended")));
+    expect(engine.state.status).toBe("active");
+    expect(videoRef.current!.srcObject).toBe(createdStreams.at(-1));
+    act(() => engine.stopWorkout());
+    act(() => createdStreams.at(-1)!.tracks[0].dispatchEvent(new Event("ended")));
+    expect(engine.state.status).toBe("stopped");
+  });
+
+  it("detects a silently ended camera before processing another frame", async () => {
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    await act(async () => {
+      render(<Harness onEngine={e => { engine = e; }} />);
+    });
+    const marker = createdLandmarkers.at(-1)!;
+    createdStreams.at(-1)!.tracks[0].readyState = "ended";
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    expect(engine.state.status).toBe("disconnected");
+    expect(marker.detectForVideo).not.toHaveBeenCalled();
+    expect(marker.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases capture and offers retry when the pose processor stops responding", async () => {
+    const videoRef = React.createRef<HTMLVideoElement>();
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    await act(async () => {
+      render(<Harness videoRef={videoRef} onEngine={e => { engine = e; }} />);
+    });
+    Object.defineProperty(videoRef.current!, "readyState", { value: 4 });
+    const marker = createdLandmarkers.at(-1)!;
+    marker.detectForVideo.mockImplementation(() => { throw new Error("Context lost"); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    expect(engine.state.status).toBe("error");
+    expect(marker.close).toHaveBeenCalledOnce();
+    expect(marker.detectForVideo).toHaveBeenCalledOnce();
+    expect(videoRef.current!.srcObject).toBeNull();
+    expect(createdStreams.at(-1)!.tracks[0].readyState).toBe("ended");
+    await act(async () => { engine.retry(); });
+    expect(engine.state.status).toBe("active");
+  });
+
+  it("does not open another camera while permission is pending", async () => {
+    let resolve!: (stream: FakeStream) => void;
+    getUserMediaPromise = new Promise((done) => { resolve = done; });
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    await act(async () => {
+      render(<Harness onEngine={e => { engine = e; }} />);
+    });
+    await act(async () => { engine.retry(); });
+    expect(mockGetUserMedia).toHaveBeenCalledTimes(1);
+    await act(async () => resolve(makeFakeStream()));
+    expect(engine.state.status).toBe("active");
+  });
+
+  it("preserves the permission-denied screen and releases the pose model", async () => {
+    mockGetUserMedia.mockRejectedValueOnce(new DOMException("Blocked", "NotAllowedError"));
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    await act(async () => {
+      render(<Harness onEngine={e => { engine = e; }} />);
+    });
+    expect(engine.state.status).toBe("permission_denied");
+    expect(createdLandmarkers.at(-1)!.close).toHaveBeenCalledTimes(1);
+    expect(mockGetUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it("never marks an already ended stream ready", async () => {
+    const stream = makeFakeStream();
+    stream.tracks[0].readyState = "ended";
+    mockGetUserMedia.mockResolvedValueOnce(stream);
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    await act(async () => {
+      render(<Harness onEngine={e => { engine = e; }} />);
+    });
+    expect(engine.state.status).toBe("disconnected");
+    expect(mockPlay).not.toHaveBeenCalled();
+    expect(mockWakeLockRequest).not.toHaveBeenCalled();
+  });
+
+  const exerciseCases = [
+    ["squat", 10, "Good depth!"],
+    ["pushup", 10, "Good depth!"],
+    ["situp", 10, null],
+    ["pullup", 10, null],
+    ["jumpingjack", 10, null],
+    ["latpulldown", 10, null],
+    ["latpulldown", 30, "Avoid leaning back"],
+  ] as const;
+
+  it.each(exerciseCases)("counts a %s rep without inventing form feedback (torso %i)", async (exerciseKey, torso, expectedFeedback) => {
+    const config = exerciseSnapshot.exercises[exerciseKey];
+    const videoRef = React.createRef<HTMLVideoElement>();
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    let frameState = config.down_state;
+    let signals: Record<string, number> = {};
+    mockFetch.mockImplementation(async (url: string) =>
+      url.includes("exercises_snapshot.json")
+        ? { ok: true, json: async () => exerciseSnapshot }
+        : { ok: true, json: async () => ({ model: "rf_test", trees: [] }) }
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(pose, "extractSignals").mockImplementation(() => signals);
+    vi.spyOn(classifier, "predict").mockImplementation(() => frameState);
+    await act(async () => {
+      render(<Harness exerciseKey={exerciseKey} videoRef={videoRef} onEngine={e => { engine = e; }} />);
+    });
+    const video = videoRef.current!;
+    Object.defineProperty(video, "readyState", { value: 4 });
+    Object.defineProperty(video, "currentTime", { get: () => performance.now() / 1000 });
+    const frames = async (state: string, angle: number) => {
+      frameState = state;
+      signals = Object.fromEntries(Object.keys(config.signals).map(key => [key, angle]));
+      if (exerciseKey === "latpulldown") signals.torso = torso;
+      createdLandmarkers.at(-1)!.detectForVideo.mockReturnValue({ landmarks: [[{}]] });
+      await act(async () => { await vi.advanceTimersByTimeAsync(110); });
+    };
+
+    const downState = config.down_state;
+    const upState = config.up_states[0];
+    if (config.count_on === "up") {
+      await frames(downState, 60);
+      await frames(upState, 170);
+    } else {
+      await frames(upState, 170);
+      await frames(downState, 60);
+    }
+
+    expect(engine.state.repCount).toBe(1);
+    expect(engine.state.feedback).toBe(expectedFeedback);
+  });
+
+  it("keeps completed reps across a failed reconnect and counts the next full rep once", async () => {
+    const videoRef = React.createRef<HTMLVideoElement>();
+    let engine!: ReturnType<typeof useWorkoutEngine>;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    let angle = 75;
+    vi.spyOn(pose, "extractSignals").mockImplementation(() => ({ knee_angle: angle }));
+    vi.spyOn(classifier, "predict").mockImplementation(() => angle < 100 ? "down" : "up");
+    await act(async () => {
+      render(<Harness videoRef={videoRef} onEngine={e => { engine = e; }} />);
+    });
+    const video = videoRef.current!;
+    Object.defineProperty(video, "readyState", { value: 4 });
+    Object.defineProperty(video, "currentTime", { get: () => performance.now() / 1000 });
+    const frames = async (kneeAngle: number) => {
+      angle = kneeAngle;
+      createdLandmarkers.at(-1)!.detectForVideo.mockReturnValue({ landmarks: [[{}]] });
+      await act(async () => { await vi.advanceTimersByTimeAsync(110); });
+    };
+    await frames(75);
+    await frames(170);
+    expect(engine.state.repCount).toBe(1);
+    await frames(75);
+    act(() => createdStreams.at(-1)!.tracks[0].dispatchEvent(new Event("ended")));
+    mockGetUserMedia.mockRejectedValueOnce(new DOMException("Missing", "NotFoundError"));
+    await act(async () => { engine.retry(); });
+    expect(engine.state.repCount).toBe(1);
+    expect(engine.state.status).toBe("disconnected");
+    expect(createdLandmarkers.at(-1)!.close).toHaveBeenCalledTimes(1);
+    await act(async () => { engine.retry(); });
+    await frames(170);
+    expect(engine.state.repCount).toBe(1);
+    await frames(75);
+    await frames(170);
+    expect(engine.state.repCount).toBe(2);
   });
 });

@@ -62,3 +62,12 @@ class WorkoutSession(SQLModel, table=True):
         default_factory=lambda: datetime.now(timezone.utc),
         sa_type=sa.DateTime(timezone=True),
     )
+
+
+class WorkoutSaveKey(SQLModel, table=True):
+    """A retried save resolves to its original workout within one account."""
+
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    save_key: str = Field(max_length=36, primary_key=True)
+    payload_hash: str = Field(max_length=64)
+    workout_id: int = Field(foreign_key="workoutsession.id", ondelete="CASCADE", unique=True)

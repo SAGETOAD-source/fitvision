@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: fitvision-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: release/fitvision-20261214
+    repo: https://github.com/SAGETOAD-source/fitvision
+    dockerfilePath: ./Backend/Dockerfile
+    dockerContext: .
+    dockerCommand: /opt/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+    healthCheckPath: /health/ready
+    autoDeployTrigger: off
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: MODELS_DIR
+        value: /models
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://fitvision-sagetoad.vercel.app
+      - key: DATABASE_URL
+        sync: false
+      - key: BFF_PROXY_SECRET
+        sync: false
